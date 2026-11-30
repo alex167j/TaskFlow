@@ -5,15 +5,24 @@ import 'task_api_service.dart';
 ///
 /// La interfaz es la única que conoce el ViewModel: así se puede cambiar
 /// entre una fuente local y una API REST sin tocar la interfaz de usuario.
-/// Devuelve datos o lanza una excepción; interpretar ambos casos como
-/// estados de pantalla corresponde al ViewModel.
+/// Cada operación devuelve datos o lanza una excepción; interpretar ambos
+/// casos como estados de pantalla corresponde al ViewModel.
 abstract class TaskRepository {
   /// Devuelve todas las tareas disponibles.
   Future<List<Task>> getTasks();
+
+  /// Crea una tarea y devuelve la versión guardada.
+  Future<Task> createTask(Task task);
+
+  /// Actualiza una tarea existente y devuelve la versión guardada.
+  Future<Task> updateTask(Task task);
+
+  /// Elimina la tarea indicada.
+  Future<void> deleteTask(int id);
 }
 
-/// Implementación real: solicita las tareas a la API mediante el
-/// TaskApiService y entrega modelos listos para la app.
+/// Implementación real: usa el TaskApiService para las cuatro
+/// operaciones del CRUD y entrega modelos listos para la app.
 class TaskApiRepository implements TaskRepository {
   TaskApiRepository(this._apiService);
 
@@ -21,14 +30,26 @@ class TaskApiRepository implements TaskRepository {
 
   @override
   Future<List<Task>> getTasks() => _apiService.fetchTasks();
+
+  @override
+  Future<Task> createTask(Task task) => _apiService.createTask(task);
+
+  @override
+  Future<Task> updateTask(Task task) => _apiService.updateTask(task);
+
+  @override
+  Future<void> deleteTask(int id) => _apiService.deleteTask(id);
 }
 
 /// Implementación local de respaldo: datos de prueba de las sesiones 3 y 4.
-/// Se usa en pruebas automatizadas y como fuente temporal sin red.
+/// Se usa en pruebas automatizadas y como fuente temporal sin red. Mantiene
+/// las tareas en memoria para poder probar el CRUD completo.
 class LocalTaskRepository implements TaskRepository {
-  const LocalTaskRepository();
+  LocalTaskRepository();
 
-  static const List<Task> _tasks = [
+  final List<Task> _tasks = [..._seedTasks];
+
+  static const List<Task> _seedTasks = [
     Task(
       id: 1,
       title: 'Entregar informe del taller',
@@ -72,5 +93,26 @@ class LocalTaskRepository implements TaskRepository {
   ];
 
   @override
-  Future<List<Task>> getTasks() async => _tasks;
+  Future<List<Task>> getTasks() async => List.unmodifiable(_tasks);
+
+  @override
+  Future<Task> createTask(Task task) async {
+    _tasks.add(task);
+    return task;
+  }
+
+  @override
+  Future<Task> updateTask(Task task) async {
+    final index = _tasks.indexWhere((item) => item.id == task.id);
+    if (index == -1) {
+      throw StateError('No existe una tarea con id ${task.id}');
+    }
+    _tasks[index] = task;
+    return task;
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    _tasks.removeWhere((task) => task.id == id);
+  }
 }

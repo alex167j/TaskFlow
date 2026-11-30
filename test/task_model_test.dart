@@ -71,4 +71,43 @@ void main() {
 
     expect(task.dueDate, isNull);
   });
+
+  test('toJson conserva el formato que espera la API', () {
+    final task = Task(
+      id: 7,
+      title: 'Preparar exposición',
+      description: 'Armar las diapositivas',
+      priority: TaskPriority.high,
+      status: TaskStatus.completed,
+      userId: 1,
+      dueDate: DateTime(2026, 12, 5),
+    );
+
+    final json = task.toJson();
+
+    expect(json['id'], 7);
+    expect(json['priority'], 'high');
+    expect(json['status'], 'completed');
+    expect(json['dueDate'], '2026-12-05T00:00:00.000');
+
+    final copy = Task.fromJson(json);
+    expect(copy.title, task.title);
+    expect(copy.dueDate, DateTime(2026, 12, 5));
+  });
+
+  test('toJson envía dueDate nulo para poder borrar la fecha', () {
+    final task = Task(
+      id: 8,
+      title: 'Sin fecha',
+      description: 'La fecha se puede quitar',
+      priority: TaskPriority.low,
+      status: TaskStatus.pending,
+      userId: 1,
+    );
+
+    final json = task.toJson();
+
+    expect(json.containsKey('dueDate'), isTrue);
+    expect(json['dueDate'], isNull);
+  });
 }

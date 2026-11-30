@@ -1,23 +1,21 @@
-import 'dart:convert';
-
 import 'package:dio/dio.dart';
 
+import 'api_config.dart';
 import 'task.dart';
 
-/// Aísla los detalles técnicos de la red: URL base, método HTTP,
+/// Aísla los detalles técnicos de la red: URL base, métodos HTTP,
 /// timeouts y conversión de la respuesta a modelos [Task].
 ///
-/// La URL base apunta a un JSON de práctica versionado en el repositorio
-/// del proyecto (tareas en español, solo lectura). En la sesión 9–10 se
-/// sustituirá por el servicio definitivo con escritura.
+/// La API de práctica (MantleDB) guarda una entrada JSON por tarea en
+/// `tasks/{id}`. Así se aplican los cuatro verbos del CRUD: GET para
+/// consultar, POST para crear, PATCH para actualizar y DELETE para borrar.
 class TaskApiService {
   TaskApiService({Dio? dio})
     : _dio =
           dio ??
           Dio(
             BaseOptions(
-              baseUrl:
-                  'https://raw.githubusercontent.com/alex167j/TaskFlow/main',
+              baseUrl: TaskApiConfig.baseUrl,
               connectTimeout: const Duration(seconds: 10),
               receiveTimeout: const Duration(seconds: 10),
             ),
@@ -25,25 +23,52 @@ class TaskApiService {
 
   final Dio _dio;
 
-  /// GET /mock/tasks.json y convierte la lista JSON en objetos Task.
-  /// GitHub sirve el archivo como texto plano, por eso se decodifica
-  /// con [jsonDecode] en lugar de esperar el parseo automático de dio.
-  ///
-  /// Solo devuelve modelos: los estados de la interfaz (carga, vacío,
-  /// error) son responsabilidad del ViewModel.
+  String get _namespace => TaskApiConfig.namespace;
+
+  /// Lista las tareas: primero los paths del espacio de nombres y luego
+  /// cada entrada `tasks/{id}`. Devuelve solo modelos; los estados de la
+  /// interfaz son responsabilidad del ViewModel.
   Future<List<Task>> fetchTasks() async {
-    final response = await _dio.get<String>(
-      '/mock/tasks.json',
-      options: Options(responseType: ResponseType.plain),
-    );
+    final response = await _dio.get<Map<String, dynamic>>('/list/$_namespace');
 
-    final decoded = jsonDecode(response.data ?? '[]');
-    final items = decoded is List ? decoded : const <dynamic>[];
-    final tasks = items
-        .whereType<Map<String, dynamic>>()
-        .map(Task.fromJson)
-        .toList();
+    final entries = response.data?['entries'];
+    if (entries is! List) return const [];
 
+    final tasks = <Task>[];
+    for (final entry in entries) {
+      if (entry is! Map<String, dynamic>) continue;
+
+      final path = entry['path'];
+      if (path is! String || !path.startsWith('tasks/')) continue;
+
+      final taskResponse = await _dio.get<Map<String, dynamic>>(
+        '/$_namespace/$path',
+      );
+      final data = taskResponse.data;
+      if (data != null) tasks.add(Task.fromJson(data));
+    }
+
+    tasks.sort((a, b) => a.id.compareTo(b.id));
     return tasks;
+  }
+
+  /// POST /tasks/{id}: crea o reemplaza la entrada de la tarea.
+  Future<Task> createTask(Task task) async {
+    await _dio.post<void>('/$_namespace/tasks/${task.id}', data: task.toJson());
+    return task;
+  }
+
+  /// PATCH /tasks/{id}: actualiza solo los campos enviados.
+  Future<Task> updateTask(Task task) async {
+    await _dio.patch<void>(
+      '/$_namespace/tasks/${task.id}',
+      data: task.toJson(),
+    );
+    return task;
+  }
+
+  /// DELETE /tasks/{id}: elimina la entrada de la tarea.
+  Future<void> deleteTask(int id) async {
+    await _dio.delete<void>('/$_namespace/tasks/$id');
   }
 }

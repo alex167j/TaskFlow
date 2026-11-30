@@ -47,19 +47,56 @@ class TasksViewModel extends ChangeNotifier {
 
   int get pendingCount => _tasks.where((task) => !task.isCompleted).length;
 
-  /// Siguiente id disponible para una tarea creada localmente. La API
-  /// asignará el definitivo cuando exista la operación POST (sesión 10).
+  /// Siguiente id disponible para una tarea nueva. La API de práctica no
+  /// genera ids: la app los calcula a partir de la lista actual.
   int get nextTaskId =>
       _tasks.fold<int>(0, (maxId, task) => task.id > maxId ? task.id : maxId) +
       1;
 
-  /// Agrega una tarea creada desde el formulario. Por ahora vive solo en
-  /// memoria: la sesión 10 la enviará a la API con POST.
-  void addTask(Task task) {
-    _tasks = [..._tasks, task];
-    _status = TaskListStatus.success;
-    _errorMessage = null;
-    notifyListeners();
+  /// Crea una tarea en el Repository y la agrega al listado.
+  /// Devuelve `false` si la operación falla, para que la vista muestre un
+  /// mensaje recuperable sin perder los datos del formulario.
+  Future<bool> createTask(Task task) async {
+    try {
+      final created = await _repository.createTask(task);
+      _tasks = [..._tasks, created];
+      _status = TaskListStatus.success;
+      _errorMessage = null;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Actualiza una tarea existente y refleja los cambios en el listado.
+  Future<bool> updateTask(Task task) async {
+    try {
+      final updated = await _repository.updateTask(task);
+      _tasks = [
+        for (final item in _tasks) item.id == updated.id ? updated : item,
+      ];
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Elimina una tarea y ajusta el estado del listado.
+  Future<bool> deleteTask(int id) async {
+    try {
+      await _repository.deleteTask(id);
+      _tasks = [
+        for (final task in _tasks)
+          if (task.id != id) task,
+      ];
+      _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.success;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Task? taskById(int id) {

@@ -6,22 +6,37 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_theme.dart';
 import '../features/tasks/data/task_api_service.dart';
 import '../features/tasks/data/task_repository.dart';
-import '../features/tasks/presentation/new_task_screen.dart';
 import '../features/tasks/presentation/task_detail_screen.dart';
+import '../features/tasks/presentation/task_form_screen.dart';
 import '../features/tasks/presentation/tasks_screen.dart';
 import '../features/tasks/presentation/tasks_view_model.dart';
 
 /// Navegación declarativa de TaskFlow:
-///   /          → listado de tareas
-///   /new       → formulario para registrar una tarea
-///   /task/:id  → detalle de una tarea, identificada por id
+///   /                → listado de tareas
+///   /new             → formulario para registrar una tarea
+///   /task/:id/edit   → formulario para editar una tarea por id
+///   /task/:id        → detalle de una tarea, identificada por id
 /// Cada instancia de la app crea su propio router para no compartir
 /// estado de navegación entre ejecuciones (importante en pruebas).
 GoRouter crearRouterDeApp() {
   return GoRouter(
     routes: [
       GoRoute(path: '/', builder: (context, state) => const TasksScreen()),
-      GoRoute(path: '/new', builder: (context, state) => const NewTaskScreen()),
+      GoRoute(
+        path: '/new',
+        builder: (context, state) => const TaskFormScreen(),
+      ),
+      GoRoute(
+        path: '/task/:id/edit',
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '') ?? -1;
+          final task = context.read<TasksViewModel>().taskById(id);
+          if (task == null) {
+            return const _TaskNotFoundScreen();
+          }
+          return TaskFormScreen(initialTask: task);
+        },
+      ),
       GoRoute(
         path: '/task/:id',
         builder: (context, state) {
@@ -31,6 +46,24 @@ GoRouter crearRouterDeApp() {
       ),
     ],
   );
+}
+
+/// Pantalla de respaldo para una ruta de edición con id inexistente.
+class _TaskNotFoundScreen extends StatelessWidget {
+  const _TaskNotFoundScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Tarea no encontrada'),
+        centerTitle: true,
+      ),
+      body: const Center(
+        child: Text('No existe una tarea con ese identificador.'),
+      ),
+    );
+  }
 }
 
 /// Raíz de la aplicación: entrega Repository y ViewModel sin crear

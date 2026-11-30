@@ -36,6 +36,18 @@ class Task {
 
   bool get isCompleted => status == TaskStatus.completed;
 
+  /// Convierte la tarea al formato JSON que acepta la API.
+  /// `dueDate` se envía siempre: con `null`, PATCH elimina la fecha.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'priority': priority.name,
+    'status': status.name,
+    'userId': userId,
+    'dueDate': dueDate?.toIso8601String(),
+  };
+
   /// Convierte un mapa JSON de la API en un objeto Task tipado.
   /// Tolera el formato completo del mock versionado (con descripción,
   /// prioridad y estado) y respuestas reducidas tipo JSONPlaceholder

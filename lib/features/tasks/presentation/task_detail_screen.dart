@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../data/task.dart';
@@ -7,14 +8,71 @@ import 'tasks_view_model.dart';
 /// Detalle de una tarea, identificado únicamente por su id.
 /// La información proviene del TasksViewModel (que a su vez la obtiene
 /// del Repository), nunca de la pantalla de listado.
-class TaskDetailScreen extends StatelessWidget {
+class TaskDetailScreen extends StatefulWidget {
   const TaskDetailScreen({required this.taskId, super.key});
 
   final int taskId;
 
   @override
+  State<TaskDetailScreen> createState() => _TaskDetailScreenState();
+}
+
+class _TaskDetailScreenState extends State<TaskDetailScreen> {
+  bool _isDeleting = false;
+
+  Future<void> _confirmDelete(Task task, TasksViewModel viewModel) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Eliminar tarea'),
+          content: Text(
+            '¿Seguro que quieres eliminar «${task.title}»? '
+            'Esta acción no se puede deshacer.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              key: const Key('confirm-delete-button'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Eliminar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isDeleting = true);
+    final deleted = await viewModel.deleteTask(task.id);
+
+    if (!mounted) return;
+    setState(() => _isDeleting = false);
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (!deleted) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No se pudo eliminar la tarea. Revisa tu conexión e intenta de nuevo.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(const SnackBar(content: Text('Tarea eliminada.')));
+    context.pop();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final task = context.watch<TasksViewModel>().taskById(taskId);
+    final viewModel = context.watch<TasksViewModel>();
+    final task = viewModel.taskById(widget.taskId);
 
     if (task == null) {
       return Scaffold(
@@ -74,6 +132,32 @@ class TaskDetailScreen extends StatelessWidget {
           Text('Descripción', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Text(task.description, style: Theme.of(context).textTheme.bodyLarge),
+          const SizedBox(height: 32),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('edit-task-button'),
+                onPressed: _isDeleting
+                    ? null
+                    : () => context.push('/task/${task.id}/edit'),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Editar'),
+              ),
+              FilledButton.tonalIcon(
+                key: const Key('delete-task-button'),
+                onPressed: _isDeleting
+                    ? null
+                    : () => _confirmDelete(task, viewModel),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(_isDeleting ? 'Eliminando…' : 'Eliminar'),
+                style: FilledButton.styleFrom(
+                  foregroundColor: colorScheme.error,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

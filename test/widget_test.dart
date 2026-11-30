@@ -9,9 +9,7 @@ void main() {
   testWidgets('El listado muestra el saludo y las tareas pendientes', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const TaskFlowApp(repository: LocalTaskRepository()),
-    );
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
     await tester.pumpAndSettle(); // espera la carga del ViewModel
 
     expect(find.text('TaskFlow'), findsOneWidget);
@@ -24,9 +22,7 @@ void main() {
   testWidgets('Al tocar una tarjeta se abre la ruta de detalle', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const TaskFlowApp(repository: LocalTaskRepository()),
-    );
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Entregar informe del taller'));
@@ -44,9 +40,7 @@ void main() {
   testWidgets('El detalle se abre por id de la tarea tocada', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const TaskFlowApp(repository: LocalTaskRepository()),
-    );
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
     await tester.pumpAndSettle();
 
     // Abre una tarea distinta (id 2) para comprobar el parámetro de ruta.
@@ -64,9 +58,7 @@ void main() {
   testWidgets('Al regresar el listado se conserva completo', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const TaskFlowApp(repository: LocalTaskRepository()),
-    );
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Repasar layouts de Flutter'));
@@ -122,9 +114,7 @@ void main() {
   testWidgets('La barra superior ofrece actualizar manualmente', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const TaskFlowApp(repository: LocalTaskRepository()),
-    );
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Actualizar tareas'), findsOneWidget);
@@ -169,7 +159,7 @@ void main() {
 
     expect(find.text('Nueva tarea'), findsNothing);
     expect(find.text('Tienes 4 tareas pendientes.'), findsOneWidget);
-    expect(find.text('Tarea agregada al listado.'), findsOneWidget);
+    expect(find.text('Tarea creada.'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Preparar la exposición'), 200);
     expect(find.text('Preparar la exposición'), findsOneWidget);
@@ -199,11 +189,111 @@ void main() {
     expect(find.text('Sin fecha'), findsOneWidget);
     expect(find.byTooltip('Quitar fecha'), findsNothing);
   });
+
+  testWidgets('El detalle permite editar y el listado refleja el cambio', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Entregar informe del taller'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('edit-task-button')));
+    await tester.tap(find.byKey(const Key('edit-task-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar tarea'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('task-title-field')),
+      'Informe corregido',
+    );
+    await tester.ensureVisible(find.byKey(const Key('status-completed')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('status-completed')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('save-task-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save-task-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detalle de tarea'), findsOneWidget);
+    expect(find.text('Informe corregido'), findsOneWidget);
+    expect(find.text('Completada'), findsOneWidget);
+    expect(find.text('Tarea actualizada.'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Informe corregido'), findsOneWidget);
+    expect(find.text('Entregar informe del taller'), findsNothing);
+    expect(find.text('Tienes 2 tareas pendientes.'), findsOneWidget);
+  });
+
+  testWidgets('Eliminar pide confirmación y actualiza el listado', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Entregar informe del taller'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('delete-task-button')));
+    await tester.tap(find.byKey(const Key('delete-task-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Eliminar tarea'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detalle de tarea'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('delete-task-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('TaskFlow'), findsOneWidget);
+    expect(find.text('Tarea eliminada.'), findsOneWidget);
+    expect(find.text('Entregar informe del taller'), findsNothing);
+    expect(find.text('Tienes 2 tareas pendientes.'), findsOneWidget);
+  });
+
+  testWidgets('Si falla el alta, el formulario conserva los datos', (
+    WidgetTester tester,
+  ) async {
+    await _abrirFormulario(
+      tester,
+      repository: const _WriteFailTaskRepository(),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('task-title-field')),
+      'Tarea sin red',
+    );
+    await tester.tap(find.byKey(const Key('priority-medium')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('save-task-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save-task-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nueva tarea'), findsOneWidget);
+    expect(find.text('Tarea sin red'), findsOneWidget);
+    expect(find.textContaining('No se pudo guardar la tarea'), findsOneWidget);
+  });
 }
 
-/// Abre el formulario desde el listado con datos locales.
-Future<void> _abrirFormulario(WidgetTester tester) async {
-  await tester.pumpWidget(const TaskFlowApp(repository: LocalTaskRepository()));
+/// Abre el formulario desde el listado con la fuente de datos indicada.
+Future<void> _abrirFormulario(
+  WidgetTester tester, {
+  TaskRepository? repository,
+}) async {
+  await tester.pumpWidget(
+    TaskFlowApp(repository: repository ?? LocalTaskRepository()),
+  );
   await tester.pumpAndSettle();
 
   await tester.tap(find.byTooltip('Nueva tarea'));
@@ -231,6 +321,15 @@ class _FallibleTaskRepository implements TaskRepository {
       ),
     ];
   }
+
+  @override
+  Future<Task> createTask(Task task) async => task;
+
+  @override
+  Future<Task> updateTask(Task task) async => task;
+
+  @override
+  Future<void> deleteTask(int id) async {}
 }
 
 /// Consulta correcta sin tareas: permite comprobar el estado vacío.
@@ -239,4 +338,36 @@ class _EmptyTaskRepository implements TaskRepository {
 
   @override
   Future<List<Task>> getTasks() async => const [];
+
+  @override
+  Future<Task> createTask(Task task) async => task;
+
+  @override
+  Future<Task> updateTask(Task task) async => task;
+
+  @override
+  Future<void> deleteTask(int id) async {}
+}
+
+/// Simula que la API rechaza cualquier escritura.
+class _WriteFailTaskRepository implements TaskRepository {
+  const _WriteFailTaskRepository();
+
+  @override
+  Future<List<Task>> getTasks() async => const [];
+
+  @override
+  Future<Task> createTask(Task task) async {
+    throw Exception('Sin conexión');
+  }
+
+  @override
+  Future<Task> updateTask(Task task) async {
+    throw Exception('Sin conexión');
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    throw Exception('Sin conexión');
+  }
 }

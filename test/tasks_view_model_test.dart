@@ -19,6 +19,52 @@ class _FakeTaskRepository implements TaskRepository {
     calls++;
     return response();
   }
+
+  @override
+  Future<Task> createTask(Task task) async => task;
+
+  @override
+  Future<Task> updateTask(Task task) async => task;
+
+  @override
+  Future<void> deleteTask(int id) async {}
+}
+
+/// Repository en memoria para probar las escrituras del ViewModel.
+class _CrudTaskRepository implements TaskRepository {
+  _CrudTaskRepository([List<Task> initial = const []]) : tasks = [...initial];
+
+  final List<Task> tasks;
+  bool failWrites = false;
+
+  void _checkWrite() {
+    if (failWrites) throw Exception('sin conexión');
+  }
+
+  @override
+  Future<List<Task>> getTasks() async => List.unmodifiable(tasks);
+
+  @override
+  Future<Task> createTask(Task task) async {
+    _checkWrite();
+    tasks.add(task);
+    return task;
+  }
+
+  @override
+  Future<Task> updateTask(Task task) async {
+    _checkWrite();
+    final index = tasks.indexWhere((item) => item.id == task.id);
+    if (index == -1) throw StateError('No existe la tarea ${task.id}');
+    tasks[index] = task;
+    return task;
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    _checkWrite();
+    tasks.removeWhere((task) => task.id == id);
+  }
 }
 
 const _task = Task(
@@ -103,21 +149,67 @@ void main() {
     expect(repository.calls, 1);
   });
 
-  test('agrega una tarea local y calcula el siguiente id', () async {
-    final viewModel = TasksViewModel(
-      _FakeTaskRepository([() async => const []]),
-    );
+  test('crea una tarea a través del Repository', () async {
+    final repository = _CrudTaskRepository();
+    final viewModel = TasksViewModel(repository);
     await viewModel.loadTasks();
 
     expect(viewModel.status, TaskListStatus.empty);
     expect(viewModel.nextTaskId, 1);
 
-    viewModel.addTask(_task);
+    final saved = await viewModel.createTask(_task);
 
+    expect(saved, isTrue);
+    expect(repository.tasks, hasLength(1));
     expect(viewModel.status, TaskListStatus.success);
-    expect(viewModel.tasks, hasLength(1));
     expect(viewModel.tasks.first.title, 'Preparar la exposición');
     expect(viewModel.nextTaskId, 2);
     expect(viewModel.errorMessage, isNull);
+  });
+
+  test('actualiza y elimina tareas existentes', () async {
+    final repository = _CrudTaskRepository([_task]);
+    final viewModel = TasksViewModel(repository);
+    await viewModel.loadTasks();
+
+    final updated = Task(
+      id: _task.id,
+      title: 'Preparar la exposición final',
+      description: _task.description,
+      priority: _task.priority,
+      status: _task.status,
+      userId: _task.userId,
+      dueDate: _task.dueDate,
+    );
+
+    expect(await viewModel.updateTask(updated), isTrue);
+    expect(viewModel.tasks.single.title, 'Preparar la exposición final');
+
+    expect(await viewModel.deleteTask(_task.id), isTrue);
+    expect(viewModel.tasks, isEmpty);
+    expect(viewModel.status, TaskListStatus.empty);
+  });
+
+  test('un fallo de escritura conserva la lista y devuelve false', () async {
+    final repository = _CrudTaskRepository([_task]);
+    final viewModel = TasksViewModel(repository);
+    await viewModel.loadTasks();
+    repository.failWrites = true;
+
+    final updated = Task(
+      id: _task.id,
+      title: 'Cambio no guardado',
+      description: _task.description,
+      priority: _task.priority,
+      status: _task.status,
+      userId: _task.userId,
+      dueDate: _task.dueDate,
+    );
+
+    expect(await viewModel.updateTask(updated), isFalse);
+    expect(viewModel.tasks.single.title, 'Preparar la exposición');
+
+    expect(await viewModel.deleteTask(_task.id), isFalse);
+    expect(viewModel.tasks, hasLength(1));
   });
 }
