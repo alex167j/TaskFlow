@@ -71,7 +71,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   }
 
   Future<void> _submit() async {
-    if (_isSaving) return;
+    if (!mounted || _isSaving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final viewModel = context.read<TasksViewModel>();
@@ -90,7 +90,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
     setState(() => _isSaving = true);
 
-    final saved = original == null
+    final failure = original == null
         ? await viewModel.createTask(task)
         : await viewModel.updateTask(task);
 
@@ -98,12 +98,11 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     setState(() => _isSaving = false);
 
     final messenger = ScaffoldMessenger.of(context);
-    if (!saved) {
+    if (failure != null) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'No se pudo guardar la tarea. Revisa tu conexión e intenta de nuevo.',
-          ),
+        SnackBar(
+          content: Text('No se pudo guardar la tarea. ${failure.message}'),
+          action: SnackBarAction(label: 'Reintentar', onPressed: _submit),
         ),
       );
       return;

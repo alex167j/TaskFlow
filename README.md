@@ -234,12 +234,13 @@ API Service (HTTP, JSON, encabezados)
 - **ViewModel**: expone un único `TaskListStatus` (`initial`, `loading`,
   `success`, `empty`, `error`), la lista y el mensaje de error. Las acciones
   `createTask`, `updateTask` y `deleteTask` llaman al Repository y devuelven
-  `false` si la operación falla, sin modificar la lista. Se escucha con
-  `provider` + `ChangeNotifier` (Semana 3, sesión 6).
+  `null` si funcionó o un `TaskFailure` tipado si falló, sin modificar la
+  lista. Se escucha con `provider` + `ChangeNotifier` (Semana 3, sesión 6).
 - **Repository**: decide cómo obtener, transformar o escribir los datos y
   entrega modelos `Task`; no conoce estados de interfaz.
-- **API Service**: concentra URL base, métodos, encabezados y conversión de
-  respuestas (Semana 4). En la sesión 10 añade `POST`, `PATCH` y `DELETE`.
+- **API Service**: concentra URL base, métodos, encabezados, timeouts y
+  conversión de respuestas (Semana 4). En la sesión 10 añade `POST`, `PATCH` y
+  `DELETE`; en la 11 traduce los errores de dio a `TaskFailure`.
 
 ### 8.1 Estados del listado (sesión 8)
 
@@ -248,7 +249,7 @@ API Service (HTTP, JSON, encabezados)
 | Carga | La consulta está en curso | Indicador circular y «Cargando tareas…» | — |
 | Éxito | Llegaron una o más tareas | Saludo, contador y tarjetas | Tocar tarjeta; actualizar |
 | Vacío | La consulta funcionó sin datos | Icono, mensaje y «Actualizar» | Botón o deslizar |
-| Error | La consulta falló | Mensaje comprensible y «Reintentar» | Reintentar |
+| Error | La consulta falló | Icono según el tipo, mensaje y «Reintentar» | Reintentar |
 
 El ViewModel evita solicitudes duplicadas mientras hay una carga en curso y
 limpia el error anterior al reintentar. Los mensajes no exponen URL, códigos
@@ -284,10 +285,39 @@ con «Tarea creada.» o «Tarea actualizada.» y se vuelve a la pantalla anterio
 | Eliminar desde el detalle | `DELETE` tras diálogo | Se quita la tarea por id | «Tarea eliminada.» |
 
 Antes de eliminar se pide confirmación con el título de la tarea; **Cancelar**
-no envía nada. Si una operación falla, el ViewModel devuelve `false`, la lista
-no cambia y la pantalla muestra un mensaje que invita a revisar la conexión.
+no envía nada. Si una operación falla, el ViewModel devuelve un `TaskFailure`,
+la lista no cambia y la pantalla muestra un mensaje que explica el problema.
 Tras crear o eliminar se vuelve al listado; tras editar se vuelve al detalle,
 que ya muestra los datos actualizados.
+
+### 8.4 Errores y resiliencia (sesión 11)
+
+`TaskApiService` convierte cada `DioException` en un `TaskFailure` tipado
+(definido en `lib/core/task_failure.dart`). La vista recibe un mensaje en
+español y, en el listado, un icono distinto según el tipo de fallo:
+
+| Tipo | Causa | Mensaje para la persona | Acción |
+|---|---|---|---|
+| `network` | Sin conexión o host inaccesible | «No hay conexión…» | Reintentar |
+| `timeout` | Se superaron los 10 s | «La operación tardó demasiado…» | Reintentar |
+| `server` | Respuesta 5xx | «El servidor no respondió correctamente…» | Reintentar |
+| `validation` | Respuesta 400, 409 o 422 | «La API rechazó los datos…» | Corregir y reintentar |
+| `notFound` | Respuesta 404 | «La tarea ya no existe…» | Actualizar listado |
+| `unknown` | Cualquier otro error | «Ocurrió un error inesperado…» | Reintentar |
+
+Medidas aplicadas:
+
+- Timeouts de conexión, envío y recepción de 10 segundos.
+- La validación local (título y prioridad) ocurre antes de cualquier solicitud.
+- El formulario y la eliminación usan `_isSaving` / `_isDeleting` para impedir
+  solicitudes duplicadas mientras hay una operación en curso.
+- Los `SnackBar` de error incluyen la acción **Reintentar**; en el alta y la
+  edición se reutilizan los datos ya escritos.
+- El listado conserva su acción **Reintentar** y cambia el icono según el tipo
+  de fallo (nube, servidor o alerta).
+- Un espacio de nombres vacío (404 al listar) se interpreta como **lista
+  vacía**, no como error. Si una tarea desaparece entre el listado y su
+  lectura, se omite para no romper el resto de la lista.
 
 ## 9. Estructura actual del proyecto
 
@@ -297,6 +327,7 @@ lib/
 ├── app/
 │   └── app.dart                       # TaskFlowApp, providers y router
 ├── core/
+│   ├── task_failure.dart              # Errores tipados de red y API
 │   └── theme/app_theme.dart           # Recursos visuales comunes
 └── features/
     └── tasks/
@@ -317,8 +348,9 @@ test/
 ├── widget_test.dart                   # Flujos de listado, formulario y CRUD
 ├── tasks_view_model_test.dart         # Estados, reintento y escrituras
 ├── task_model_test.dart               # JSON de ida y vuelta y fecha
+├── task_failure_test.dart             # Clasificación de errores de red/API
 ├── task_repository_test.dart          # CRUD del repositorio local
-└── task_api_service_test.dart         # Verbos, rutas y cuerpos HTTP
+└── task_api_service_test.dart         # Verbos, rutas y traducción de errores
 
 tool/
 ├── seed_tasks.dart                    # Siembra la API de práctica
@@ -337,7 +369,8 @@ tool/
 | 4 | 8 | ✅ Estados de carga, éxito, vacío y error + `Reintentar` y actualización manual |
 | 5 | 9 | ✅ Formulario «Nueva tarea» con validaciones, prioridad y fecha opcional |
 | 5 | 10 | ✅ CRUD remoto: `POST`, `PATCH` y `DELETE`, edición, confirmación y `SnackBar` |
-| 6–8 | 11–16 | ⏳ Resiliencia, pruebas, persistencia, búsqueda, documentación y APK |
+| 6 | 11 | ✅ Errores diferenciados, timeouts, envíos únicos y `Reintentar` |
+| 6–8 | 12–16 | ⏳ Pruebas, persistencia, búsqueda, documentación y APK |
 
 ## 11. Cómo ejecutar
 

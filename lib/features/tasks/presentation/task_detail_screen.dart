@@ -46,19 +46,28 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     );
 
     if (confirmed != true || !mounted) return;
+    await _deleteTask(task, viewModel);
+  }
+
+  /// Ejecuta el DELETE sin volver a pedir confirmación. Se usa también
+  /// desde la acción «Reintentar» del SnackBar.
+  Future<void> _deleteTask(Task task, TasksViewModel viewModel) async {
+    if (!mounted || _isDeleting) return;
 
     setState(() => _isDeleting = true);
-    final deleted = await viewModel.deleteTask(task.id);
+    final failure = await viewModel.deleteTask(task.id);
 
     if (!mounted) return;
     setState(() => _isDeleting = false);
 
     final messenger = ScaffoldMessenger.of(context);
-    if (!deleted) {
+    if (failure != null) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'No se pudo eliminar la tarea. Revisa tu conexión e intenta de nuevo.',
+        SnackBar(
+          content: Text('No se pudo eliminar la tarea. ${failure.message}'),
+          action: SnackBarAction(
+            label: 'Reintentar',
+            onPressed: () => _deleteTask(task, viewModel),
           ),
         ),
       );

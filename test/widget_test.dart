@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/main.dart';
 import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/core/task_failure.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/presentation/widgets/task_card.dart';
 
@@ -283,6 +284,36 @@ void main() {
     expect(find.text('Nueva tarea'), findsOneWidget);
     expect(find.text('Tarea sin red'), findsOneWidget);
     expect(find.textContaining('No se pudo guardar la tarea'), findsOneWidget);
+    expect(find.textContaining('No hay conexión'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+  });
+
+  testWidgets('Si falla la eliminación, informa y permite reintentar', (
+    WidgetTester tester,
+  ) async {
+    final repository = _DeleteFailTaskRepository();
+    await tester.pumpWidget(TaskFlowApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tarea con borrado fallido'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('delete-task-button')));
+    await tester.tap(find.byKey(const Key('delete-task-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detalle de tarea'), findsOneWidget);
+    expect(find.textContaining('No se pudo eliminar la tarea'), findsOneWidget);
+    expect(find.textContaining('servidor'), findsOneWidget);
+    expect(repository.deleteCalls, 1);
+
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+
+    expect(repository.deleteCalls, 2);
+    expect(find.text('Detalle de tarea'), findsOneWidget);
   });
 }
 
@@ -308,7 +339,7 @@ class _FallibleTaskRepository implements TaskRepository {
   Future<List<Task>> getTasks() async {
     calls++;
     if (calls == 1) {
-      throw Exception('Fallo de red simulado');
+      throw const TaskFailure(TaskFailureKind.network);
     }
     return const [
       Task(
@@ -358,16 +389,45 @@ class _WriteFailTaskRepository implements TaskRepository {
 
   @override
   Future<Task> createTask(Task task) async {
-    throw Exception('Sin conexión');
+    throw const TaskFailure(TaskFailureKind.network);
   }
 
   @override
   Future<Task> updateTask(Task task) async {
-    throw Exception('Sin conexión');
+    throw const TaskFailure(TaskFailureKind.network);
   }
 
   @override
   Future<void> deleteTask(int id) async {
-    throw Exception('Sin conexión');
+    throw const TaskFailure(TaskFailureKind.network);
+  }
+}
+
+/// Listado correcto, pero la API rechaza cualquier eliminación.
+class _DeleteFailTaskRepository implements TaskRepository {
+  int deleteCalls = 0;
+
+  @override
+  Future<List<Task>> getTasks() async => const [
+    Task(
+      id: 1,
+      title: 'Tarea con borrado fallido',
+      description: 'La API responde con un error al eliminar.',
+      priority: TaskPriority.medium,
+      status: TaskStatus.pending,
+      userId: 1,
+    ),
+  ];
+
+  @override
+  Future<Task> createTask(Task task) async => task;
+
+  @override
+  Future<Task> updateTask(Task task) async => task;
+
+  @override
+  Future<void> deleteTask(int id) async {
+    deleteCalls++;
+    throw const TaskFailure(TaskFailureKind.server, statusCode: 500);
   }
 }

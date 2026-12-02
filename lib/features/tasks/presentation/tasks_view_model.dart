@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/task_failure.dart';
 import '../data/task.dart';
 import '../data/task_repository.dart';
 
@@ -33,6 +34,7 @@ class TasksViewModel extends ChangeNotifier {
 
   TaskListStatus _status = TaskListStatus.initial;
   List<Task> _tasks = const [];
+  TaskFailureKind? _errorKind;
   String? _errorMessage;
 
   TaskListStatus get status => _status;
@@ -40,6 +42,8 @@ class TasksViewModel extends ChangeNotifier {
   bool get isLoading => _status == TaskListStatus.loading;
 
   List<Task> get tasks => List.unmodifiable(_tasks);
+
+  TaskFailureKind? get errorKind => _errorKind;
 
   String? get errorMessage => _errorMessage;
 
@@ -54,37 +58,41 @@ class TasksViewModel extends ChangeNotifier {
       1;
 
   /// Crea una tarea en el Repository y la agrega al listado.
-  /// Devuelve `false` si la operación falla, para que la vista muestre un
-  /// mensaje recuperable sin perder los datos del formulario.
-  Future<bool> createTask(Task task) async {
+  /// Devuelve `null` si funcionó o el [TaskFailure] si falló, para que la
+  /// vista explique el problema y ofrezca reintentar sin perder los datos
+  /// del formulario.
+  Future<TaskFailure?> createTask(Task task) async {
     try {
       final created = await _repository.createTask(task);
       _tasks = [..._tasks, created];
       _status = TaskListStatus.success;
+      _errorKind = null;
       _errorMessage = null;
       notifyListeners();
-      return true;
-    } catch (_) {
-      return false;
+      return null;
+    } catch (error) {
+      return _failureFrom(error);
     }
   }
 
   /// Actualiza una tarea existente y refleja los cambios en el listado.
-  Future<bool> updateTask(Task task) async {
+  /// Devuelve `null` si funcionó o el [TaskFailure] correspondiente.
+  Future<TaskFailure?> updateTask(Task task) async {
     try {
       final updated = await _repository.updateTask(task);
       _tasks = [
         for (final item in _tasks) item.id == updated.id ? updated : item,
       ];
       notifyListeners();
-      return true;
-    } catch (_) {
-      return false;
+      return null;
+    } catch (error) {
+      return _failureFrom(error);
     }
   }
 
   /// Elimina una tarea y ajusta el estado del listado.
-  Future<bool> deleteTask(int id) async {
+  /// Devuelve `null` si funcionó o el [TaskFailure] correspondiente.
+  Future<TaskFailure?> deleteTask(int id) async {
     try {
       await _repository.deleteTask(id);
       _tasks = [
@@ -93,11 +101,15 @@ class TasksViewModel extends ChangeNotifier {
       ];
       _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.success;
       notifyListeners();
-      return true;
-    } catch (_) {
-      return false;
+      return null;
+    } catch (error) {
+      return _failureFrom(error);
     }
   }
+
+  /// Normaliza cualquier excepción del Repository a un fallo tipado.
+  TaskFailure _failureFrom(Object error) =>
+      error is TaskFailure ? error : const TaskFailure(TaskFailureKind.unknown);
 
   Task? taskById(int id) {
     final matches = _tasks.where((task) => task.id == id);
@@ -111,6 +123,7 @@ class TasksViewModel extends ChangeNotifier {
     if (isLoading) return; // evita solicitudes duplicadas
 
     _status = TaskListStatus.loading;
+    _errorKind = null;
     _errorMessage = null;
     notifyListeners();
 
@@ -118,10 +131,12 @@ class TasksViewModel extends ChangeNotifier {
       final tasks = await _repository.getTasks();
       _tasks = tasks;
       _status = tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.success;
-    } catch (_) {
-      // No exponemos detalles técnicos (URL, código HTTP, stack trace):
-      // el usuario necesita saber qué ocurrió y qué puede hacer.
-      _errorMessage = 'No se pudieron cargar las tareas. Revisa tu conexión e intenta de nuevo.';
+    } catch (error) {
+      // La vista recibe un mensaje comprensible, no URL, códigos HTTP ni
+      // trazas; además conserva el tipo para elegir icono y acción.
+      final failure = _failureFrom(error);
+      _errorKind = failure.kind;
+      _errorMessage = 'No se pudieron cargar las tareas. ${failure.message}';
       _status = TaskListStatus.error;
     }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/task_failure.dart';
 import 'tasks_view_model.dart';
 import 'widgets/task_card.dart';
 
@@ -86,6 +87,7 @@ class TaskListView extends StatelessWidget {
         message:
             viewModel.errorMessage ??
             'No se pudieron cargar las tareas. Intenta de nuevo.',
+        kind: viewModel.errorKind,
         onRetry: viewModel.loadTasks,
       ),
       TaskListStatus.empty => _EmptyState(onRefresh: viewModel.loadTasks),
@@ -132,11 +134,21 @@ class _LoadingState extends StatelessWidget {
 }
 
 /// Estado de error: explica el problema y ofrece una acción recuperable.
+/// El icono cambia según el tipo de fallo (red, servidor o validación).
 class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
+  const _ErrorState({required this.message, required this.onRetry, this.kind});
 
   final String message;
+  final TaskFailureKind? kind;
   final VoidCallback onRetry;
+
+  IconData get _icon => switch (kind) {
+    TaskFailureKind.network || TaskFailureKind.timeout => Icons.cloud_off,
+    TaskFailureKind.server => Icons.dns_outlined,
+    TaskFailureKind.validation => Icons.error_outline,
+    TaskFailureKind.notFound => Icons.search_off,
+    _ => Icons.error_outline,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +160,7 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off, size: 48, color: colorScheme.error),
+            Icon(_icon, size: 48, color: colorScheme.error),
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),

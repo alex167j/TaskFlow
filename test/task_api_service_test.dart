@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/features/tasks/data/api_config.dart';
 import 'package:taskflow/features/tasks/data/task.dart';
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
+import 'package:taskflow/core/task_failure.dart';
 
 const _taskJson = <String, dynamic>{
   'id': 1,
@@ -102,5 +103,86 @@ void main() {
     );
     expect(interceptor.requests.first.data, task.toJson());
     expect(interceptor.requests[1].data, task.toJson());
+  });
+
+  test('un espacio de nombres vacío produce una lista vacía', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.test'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.badResponse,
+              response: Response<dynamic>(
+                requestOptions: options,
+                statusCode: 404,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final service = TaskApiService(dio: dio);
+
+    expect(await service.fetchTasks(), isEmpty);
+  });
+
+  test('traduce un 503 a TaskFailure de servidor', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.test'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.badResponse,
+              response: Response<dynamic>(
+                requestOptions: options,
+                statusCode: 503,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    final service = TaskApiService(dio: dio);
+
+    await expectLater(
+      service.fetchTasks(),
+      throwsA(
+        isA<TaskFailure>()
+            .having((failure) => failure.kind, 'kind', TaskFailureKind.server)
+            .having((failure) => failure.statusCode, 'statusCode', 503),
+      ),
+    );
+  });
+
+  test('traduce la falta de conexión a TaskFailure de red', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://api.test'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError,
+            ),
+          );
+        },
+      ),
+    );
+    final service = TaskApiService(dio: dio);
+
+    await expectLater(
+      service.createTask(Task.fromJson(_taskJson)),
+      throwsA(
+        isA<TaskFailure>().having(
+          (failure) => failure.kind,
+          'kind',
+          TaskFailureKind.network,
+        ),
+      ),
+    );
   });
 }

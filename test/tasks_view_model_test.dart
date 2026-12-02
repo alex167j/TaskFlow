@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/core/task_failure.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
 
@@ -38,7 +39,7 @@ class _CrudTaskRepository implements TaskRepository {
   bool failWrites = false;
 
   void _checkWrite() {
-    if (failWrites) throw Exception('sin conexión');
+    if (failWrites) throw const TaskFailure(TaskFailureKind.network);
   }
 
   @override
@@ -109,26 +110,45 @@ void main() {
     expect(viewModel.hasError, isFalse);
   });
 
-  test('un fallo produce error y el reintento recupera la lista', () async {
+  test(
+    'un fallo produce error, tipo y el reintento recupera la lista',
+    () async {
+      final repository = _FakeTaskRepository([
+        () async => throw const TaskFailure(TaskFailureKind.network),
+        () async => const [_task],
+      ]);
+      final viewModel = TasksViewModel(repository);
+
+      await viewModel.loadTasks();
+
+      expect(viewModel.status, TaskListStatus.error);
+      expect(viewModel.hasError, isTrue);
+      expect(viewModel.errorKind, TaskFailureKind.network);
+      expect(viewModel.errorMessage, contains('No hay conexión'));
+      expect(viewModel.tasks, isEmpty);
+
+      await viewModel.loadTasks();
+
+      expect(repository.calls, 2);
+      expect(viewModel.status, TaskListStatus.success);
+      expect(viewModel.errorKind, isNull);
+      expect(viewModel.errorMessage, isNull);
+      expect(viewModel.tasks, hasLength(1));
+    },
+  );
+
+  test('distingue un error del servidor de uno de red', () async {
     final repository = _FakeTaskRepository([
-      () async => throw Exception('sin conexión'),
-      () async => const [_task],
+      () async => throw const TaskFailure(TaskFailureKind.server),
     ]);
     final viewModel = TasksViewModel(repository);
 
     await viewModel.loadTasks();
 
     expect(viewModel.status, TaskListStatus.error);
-    expect(viewModel.hasError, isTrue);
-    expect(viewModel.errorMessage, isNotNull);
-    expect(viewModel.tasks, isEmpty);
-
-    await viewModel.loadTasks();
-
-    expect(repository.calls, 2);
-    expect(viewModel.status, TaskListStatus.success);
-    expect(viewModel.errorMessage, isNull);
-    expect(viewModel.tasks, hasLength(1));
+    expect(viewModel.errorKind, TaskFailureKind.server);
+    expect(viewModel.errorMessage, contains('servidor'));
+    expect(viewModel.errorMessage, isNot(contains('No hay conexión')));
   });
 
   test('no duplica la solicitud mientras hay una carga en curso', () async {
@@ -159,7 +179,7 @@ void main() {
 
     final saved = await viewModel.createTask(_task);
 
-    expect(saved, isTrue);
+    expect(saved, isNull);
     expect(repository.tasks, hasLength(1));
     expect(viewModel.status, TaskListStatus.success);
     expect(viewModel.tasks.first.title, 'Preparar la exposición');
@@ -182,15 +202,15 @@ void main() {
       dueDate: _task.dueDate,
     );
 
-    expect(await viewModel.updateTask(updated), isTrue);
+    expect(await viewModel.updateTask(updated), isNull);
     expect(viewModel.tasks.single.title, 'Preparar la exposición final');
 
-    expect(await viewModel.deleteTask(_task.id), isTrue);
+    expect(await viewModel.deleteTask(_task.id), isNull);
     expect(viewModel.tasks, isEmpty);
     expect(viewModel.status, TaskListStatus.empty);
   });
 
-  test('un fallo de escritura conserva la lista y devuelve false', () async {
+  test('un fallo de escritura conserva la lista y devuelve el fallo', () async {
     final repository = _CrudTaskRepository([_task]);
     final viewModel = TasksViewModel(repository);
     await viewModel.loadTasks();
@@ -206,10 +226,14 @@ void main() {
       dueDate: _task.dueDate,
     );
 
-    expect(await viewModel.updateTask(updated), isFalse);
+    final updateFailure = await viewModel.updateTask(updated);
+    expect(updateFailure, isNotNull);
+    expect(updateFailure!.kind, TaskFailureKind.network);
     expect(viewModel.tasks.single.title, 'Preparar la exposición');
 
-    expect(await viewModel.deleteTask(_task.id), isFalse);
+    final deleteFailure = await viewModel.deleteTask(_task.id);
+    expect(deleteFailure, isNotNull);
+    expect(deleteFailure!.kind, TaskFailureKind.network);
     expect(viewModel.tasks, hasLength(1));
   });
 }

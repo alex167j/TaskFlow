@@ -1,3 +1,4 @@
+import '../../../core/task_failure.dart';
 import 'task.dart';
 import 'task_api_service.dart';
 
@@ -5,8 +6,9 @@ import 'task_api_service.dart';
 ///
 /// La interfaz es la única que conoce el ViewModel: así se puede cambiar
 /// entre una fuente local y una API REST sin tocar la interfaz de usuario.
-/// Cada operación devuelve datos o lanza una excepción; interpretar ambos
-/// casos como estados de pantalla corresponde al ViewModel.
+/// Cada operación devuelve datos o lanza una excepción; los errores de red
+/// se expresan como [TaskFailure]. Interpretar ambos casos como estados de
+/// pantalla corresponde al ViewModel.
 abstract class TaskRepository {
   /// Devuelve todas las tareas disponibles.
   Future<List<Task>> getTasks();
@@ -105,7 +107,7 @@ class LocalTaskRepository implements TaskRepository {
   Future<Task> updateTask(Task task) async {
     final index = _tasks.indexWhere((item) => item.id == task.id);
     if (index == -1) {
-      throw StateError('No existe una tarea con id ${task.id}');
+      throw const TaskFailure(TaskFailureKind.notFound);
     }
     _tasks[index] = task;
     return task;
@@ -113,6 +115,10 @@ class LocalTaskRepository implements TaskRepository {
 
   @override
   Future<void> deleteTask(int id) async {
-    _tasks.removeWhere((task) => task.id == id);
+    final index = _tasks.indexWhere((task) => task.id == id);
+    if (index == -1) {
+      throw const TaskFailure(TaskFailureKind.notFound);
+    }
+    _tasks.removeAt(index);
   }
 }
