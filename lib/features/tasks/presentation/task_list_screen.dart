@@ -7,11 +7,12 @@ import 'tasks_view_model.dart';
 import 'widgets/task_card.dart';
 
 const studentName = 'Alex GC';
+const motivationalMessage = 'Organiza tu día, una tarea a la vez.';
 
 /// Listado principal. Solo presenta el estado que publica el
 /// TasksViewModel y le envía intenciones de usuario.
-class TasksScreen extends StatelessWidget {
-  const TasksScreen({super.key});
+class TaskListScreen extends StatelessWidget {
+  const TaskListScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +41,11 @@ class TasksScreen extends StatelessWidget {
                 Text(
                   '¡Hola, $studentName!',
                   style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  motivationalMessage,
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 4),
                 Text(

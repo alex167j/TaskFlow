@@ -1,8 +1,7 @@
 import 'package:dio/dio.dart';
 
-import '../../../core/task_failure.dart';
 import 'api_config.dart';
-import 'task.dart';
+import '../domain/task.dart';
 
 /// Aísla los detalles técnicos de la red: URL base, métodos HTTP,
 /// timeouts y conversión de la respuesta a modelos [Task].
@@ -10,6 +9,9 @@ import 'task.dart';
 /// La API de práctica (MantleDB) guarda una entrada JSON por tarea en
 /// `tasks/{id}`. Así se aplican los cuatro verbos del CRUD: GET para
 /// consultar, POST para crear, PATCH para actualizar y DELETE para borrar.
+///
+/// Este Service deja que [DioException] llegue al Repository; allí se
+/// traduce a un error comprensible para la aplicación.
 class TaskApiService {
   TaskApiService({Dio? dio})
     : _dio =
@@ -27,20 +29,10 @@ class TaskApiService {
 
   String get _namespace => TaskApiConfig.namespace;
 
-  /// Ejecuta una solicitud y convierte cualquier error de dio en un
-  /// [TaskFailure] tipado. Los detalles técnicos se quedan en esta capa.
-  Future<T> _request<T>(Future<T> Function() request) async {
-    try {
-      return await request();
-    } on DioException catch (error) {
-      throw TaskFailure.fromDio(error);
-    }
-  }
-
   /// Lista las tareas: primero los paths del espacio de nombres y luego
   /// cada entrada `tasks/{id}`. Devuelve solo modelos; los estados de la
   /// interfaz son responsabilidad del ViewModel.
-  Future<List<Task>> fetchTasks() => _request(() async {
+  Future<List<Task>> getTasks() async {
     final Response<Map<String, dynamic>> response;
     try {
       response = await _dio.get<Map<String, dynamic>>('/list/$_namespace');
@@ -77,25 +69,25 @@ class TaskApiService {
 
     tasks.sort((a, b) => a.id.compareTo(b.id));
     return tasks;
-  });
+  }
 
   /// POST /tasks/{id}: crea o reemplaza la entrada de la tarea.
-  Future<Task> createTask(Task task) => _request(() async {
+  Future<Task> createTask(Task task) async {
     await _dio.post<void>('/$_namespace/tasks/${task.id}', data: task.toJson());
     return task;
-  });
+  }
 
   /// PATCH /tasks/{id}: actualiza solo los campos enviados.
-  Future<Task> updateTask(Task task) => _request(() async {
+  Future<Task> updateTask(Task task) async {
     await _dio.patch<void>(
       '/$_namespace/tasks/${task.id}',
       data: task.toJson(),
     );
     return task;
-  });
+  }
 
   /// DELETE /tasks/{id}: elimina la entrada de la tarea.
-  Future<void> deleteTask(int id) => _request(() async {
+  Future<void> deleteTask(int id) async {
     await _dio.delete<void>('/$_namespace/tasks/$id');
-  });
+  }
 }

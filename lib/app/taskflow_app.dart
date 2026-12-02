@@ -3,12 +3,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../core/theme/app_theme.dart';
+import '../core/app_theme.dart';
+import '../features/tasks/data/remote_task_repository.dart';
 import '../features/tasks/data/task_api_service.dart';
 import '../features/tasks/data/task_repository.dart';
 import '../features/tasks/presentation/task_detail_screen.dart';
 import '../features/tasks/presentation/task_form_screen.dart';
-import '../features/tasks/presentation/tasks_screen.dart';
+import '../features/tasks/presentation/task_list_screen.dart';
 import '../features/tasks/presentation/tasks_view_model.dart';
 
 /// Navegación declarativa de TaskFlow:
@@ -21,7 +22,7 @@ import '../features/tasks/presentation/tasks_view_model.dart';
 GoRouter crearRouterDeApp() {
   return GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const TasksScreen()),
+      GoRoute(path: '/', builder: (context, state) => const TaskListScreen()),
       GoRoute(
         path: '/new',
         builder: (context, state) => const TaskFormScreen(),
@@ -80,7 +81,7 @@ class TaskFlowApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<TaskRepository>(
-          create: (_) => repository ?? TaskApiRepository(TaskApiService()),
+          create: (_) => repository ?? RemoteTaskRepository(TaskApiService()),
         ),
         ChangeNotifierProvider<TasksViewModel>(
           create: (context) =>

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../data/task.dart';
+import '../domain/task.dart';
 import 'tasks_view_model.dart';
 
 /// Detalle de una tarea, identificado únicamente por su id.
@@ -19,6 +19,35 @@ class TaskDetailScreen extends StatefulWidget {
 
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
   bool _isDeleting = false;
+  bool _isUpdating = false;
+
+  bool get _isBusy => _isDeleting || _isUpdating;
+
+  Future<void> _toggleCompleted(Task task, TasksViewModel viewModel) async {
+    if (!mounted || _isBusy) return;
+
+    setState(() => _isUpdating = true);
+    final failure = await viewModel.toggleCompleted(task.id);
+
+    if (!mounted) return;
+    setState(() => _isUpdating = false);
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (failure != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('No se pudo actualizar la tarea. ${failure.message}'),
+          action: SnackBarAction(
+            label: 'Reintentar',
+            onPressed: () => _toggleCompleted(task, viewModel),
+          ),
+        ),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(const SnackBar(content: Text('Tarea actualizada.')));
+  }
 
   Future<void> _confirmDelete(Task task, TasksViewModel viewModel) async {
     final confirmed = await showDialog<bool>(
@@ -147,8 +176,24 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             runSpacing: 12,
             children: [
               OutlinedButton.icon(
+                key: const Key('toggle-task-button'),
+                onPressed: _isBusy
+                    ? null
+                    : () => _toggleCompleted(task, viewModel),
+                icon: Icon(
+                  task.isCompleted
+                      ? Icons.undo_outlined
+                      : Icons.check_circle_outline,
+                ),
+                label: Text(
+                  task.isCompleted
+                      ? 'Marcar como pendiente'
+                      : 'Marcar como completada',
+                ),
+              ),
+              OutlinedButton.icon(
                 key: const Key('edit-task-button'),
-                onPressed: _isDeleting
+                onPressed: _isBusy
                     ? null
                     : () => context.push('/task/${task.id}/edit'),
                 icon: const Icon(Icons.edit_outlined),
@@ -156,7 +201,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               ),
               FilledButton.tonalIcon(
                 key: const Key('delete-task-button'),
-                onPressed: _isDeleting
+                onPressed: _isBusy
                     ? null
                     : () => _confirmDelete(task, viewModel),
                 icon: const Icon(Icons.delete_outline),

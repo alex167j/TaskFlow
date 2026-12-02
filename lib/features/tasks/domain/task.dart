@@ -1,5 +1,5 @@
 /// Información del dominio que representa una tarea de la app.
-/// Vive en la capa de datos de la funcionalidad tasks y también se
+/// Vive en la capa de dominio de la funcionalidad tasks y también se
 /// construye desde el JSON de la API (Semana 4).
 enum TaskPriority { high, medium, low }
 
@@ -36,6 +36,33 @@ class Task {
 
   bool get isCompleted => status == TaskStatus.completed;
 
+  /// Devuelve una copia con los campos indicados. Se usa para cambiar el
+  /// estado o el título sin mutar el objeto original (sesiones 6 y 10).
+  Task copyWith({
+    String? title,
+    String? description,
+    TaskPriority? priority,
+    TaskStatus? status,
+    bool? isCompleted,
+    int? userId,
+    DateTime? dueDate,
+    bool clearDueDate = false,
+  }) {
+    return Task(
+      id: id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      priority: priority ?? this.priority,
+      status:
+          status ??
+          (isCompleted == null
+              ? this.status
+              : (isCompleted ? TaskStatus.completed : TaskStatus.pending)),
+      userId: userId ?? this.userId,
+      dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
+    );
+  }
+
   /// Convierte la tarea al formato JSON que acepta la API.
   /// `dueDate` se envía siempre: con `null`, PATCH elimina la fecha.
   Map<String, dynamic> toJson() => {
@@ -60,9 +87,9 @@ class Task {
       title: json['title'] as String? ?? 'Sin título',
       description: json['description'] as String? ?? 'Sin descripción',
       priority: switch (json['priority']) {
-        'high' => TaskPriority.high,
-        'low' => TaskPriority.low,
-        'medium' => TaskPriority.medium,
+        'high' || 'Alta' => TaskPriority.high,
+        'low' || 'Baja' => TaskPriority.low,
+        'medium' || 'Media' => TaskPriority.medium,
         _ => TaskPriority.medium,
       },
       status: switch (json['status']) {

@@ -1,13 +1,13 @@
 import 'dart:io';
 
-import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
 
 /// Comprobación manual del CRUD contra la API de práctica.
 /// Uso: dart run tool/smoke_crud.dart
 Future<void> main() async {
   final service = TaskApiService();
-  final before = await service.fetchTasks();
+  final before = await service.getTasks();
   stdout.writeln('GET listado: ${before.length} tareas');
 
   final task = Task(
@@ -26,7 +26,7 @@ Future<void> main() async {
   }
 
   await service.createTask(task);
-  final afterCreate = await service.fetchTasks();
+  final afterCreate = await service.getTasks();
   stdout.writeln(
     'POST: ${afterCreate.where((item) => item.id == task.id).length} coincidencia',
   );
@@ -40,14 +40,14 @@ Future<void> main() async {
     userId: 1,
   );
   await service.updateTask(completed);
-  final afterUpdate = await service.fetchTasks();
+  final afterUpdate = await service.getTasks();
   final saved = afterUpdate.firstWhere((item) => item.id == task.id);
   stdout.writeln(
     'PATCH: estado=${saved.status.name}, prioridad=${saved.priority.name}',
   );
 
   await service.deleteTask(task.id);
-  final afterDelete = await service.fetchTasks();
+  final afterDelete = await service.getTasks();
   stdout.writeln(
     'DELETE: quedan ${afterDelete.where((item) => item.id == task.id).length} coincidencias',
   );

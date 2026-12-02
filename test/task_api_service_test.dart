@@ -1,9 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/features/tasks/data/api_config.dart';
-import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
-import 'package:taskflow/core/task_failure.dart';
 
 const _taskJson = <String, dynamic>{
   'id': 1,
@@ -63,13 +62,13 @@ class _FakeMantleDbInterceptor extends Interceptor {
 }
 
 void main() {
-  test('fetchTasks lee las entradas tasks/ y descarta otras rutas', () async {
+  test('getTasks lee las entradas tasks/ y descarta otras rutas', () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test'));
     final interceptor = _FakeMantleDbInterceptor();
     dio.interceptors.add(interceptor);
     final service = TaskApiService(dio: dio);
 
-    final tasks = await service.fetchTasks();
+    final tasks = await service.getTasks();
 
     expect(tasks, hasLength(1));
     expect(tasks.single.title, 'Preparar exposición');
@@ -125,10 +124,10 @@ void main() {
     );
     final service = TaskApiService(dio: dio);
 
-    expect(await service.fetchTasks(), isEmpty);
+    expect(await service.getTasks(), isEmpty);
   });
 
-  test('traduce un 503 a TaskFailure de servidor', () async {
+  test('deja que un 503 llegue como DioException al Repository', () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test'));
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -148,17 +147,10 @@ void main() {
     );
     final service = TaskApiService(dio: dio);
 
-    await expectLater(
-      service.fetchTasks(),
-      throwsA(
-        isA<TaskFailure>()
-            .having((failure) => failure.kind, 'kind', TaskFailureKind.server)
-            .having((failure) => failure.statusCode, 'statusCode', 503),
-      ),
-    );
+    await expectLater(service.getTasks(), throwsA(isA<DioException>()));
   });
 
-  test('traduce la falta de conexión a TaskFailure de red', () async {
+  test('deja que la falta de conexión llegue como DioException', () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://api.test'));
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -176,13 +168,7 @@ void main() {
 
     await expectLater(
       service.createTask(Task.fromJson(_taskJson)),
-      throwsA(
-        isA<TaskFailure>().having(
-          (failure) => failure.kind,
-          'kind',
-          TaskFailureKind.network,
-        ),
-      ),
+      throwsA(isA<DioException>()),
     );
   });
 }

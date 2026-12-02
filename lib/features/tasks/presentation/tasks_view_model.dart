@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/task_failure.dart';
-import '../data/task.dart';
 import '../data/task_repository.dart';
+import '../domain/task.dart';
 
 /// Estados posibles del listado de tareas. La vista los representa uno a
 /// uno, de modo que nunca tiene que deducir qué mostrar combinando
@@ -48,6 +48,9 @@ class TasksViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   bool get hasError => _status == TaskListStatus.error;
+
+  /// La consulta terminó correctamente y no hay tareas.
+  bool get isEmpty => _status == TaskListStatus.empty;
 
   int get pendingCount => _tasks.where((task) => !task.isCompleted).length;
 
@@ -107,6 +110,16 @@ class TasksViewModel extends ChangeNotifier {
     }
   }
 
+  /// Alterna entre pendiente y completada (sesión 6). Reutiliza la
+  /// actualización remota para que el listado y el detalle coincidan.
+  Future<TaskFailure?> toggleCompleted(int id) async {
+    final current = taskById(id);
+    if (current == null) {
+      return const TaskFailure(TaskFailureKind.notFound);
+    }
+    return updateTask(current.copyWith(isCompleted: !current.isCompleted));
+  }
+
   /// Normaliza cualquier excepción del Repository a un fallo tipado.
   TaskFailure _failureFrom(Object error) =>
       error is TaskFailure ? error : const TaskFailure(TaskFailureKind.unknown);
@@ -115,6 +128,9 @@ class TasksViewModel extends ChangeNotifier {
     final matches = _tasks.where((task) => task.id == id);
     return matches.isEmpty ? null : matches.first;
   }
+
+  /// Búsqueda por id opcional, compatible con la ruta `/task/:id`.
+  Task? findTask(int? id) => id == null ? null : taskById(id);
 
   /// Carga las tareas desde el Repository y publica cada transición:
   /// carga → éxito, vacío o error. También es la acción de **Reintentar**

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/main.dart';
-import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/core/task_failure.dart';
+import 'package:taskflow/features/tasks/data/local_task_repository.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/presentation/widgets/task_card.dart';
 
@@ -54,6 +55,27 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('El detalle permite marcar una tarea como completada', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(TaskFlowApp(repository: LocalTaskRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Entregar informe del taller'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marcar como completada'), findsOneWidget);
+    await tester.tap(find.text('Marcar como completada'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tarea actualizada.'), findsOneWidget);
+    expect(find.text('Marcar como pendiente'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Tienes 2 tareas pendientes.'), findsOneWidget);
   });
 
   testWidgets('Al regresar el listado se conserva completo', (
@@ -129,7 +151,7 @@ void main() {
     expect(find.text('Nueva tarea'), findsOneWidget);
     expect(find.text('Título *'), findsOneWidget);
     expect(find.text('Prioridad *'), findsOneWidget);
-    expect(find.text('Guardar tarea'), findsOneWidget);
+    expect(find.text('Guardar'), findsOneWidget);
   });
 
   testWidgets('El formulario valida y agrega la tarea al listado', (
@@ -137,9 +159,9 @@ void main() {
   ) async {
     await _abrirFormulario(tester);
 
-    await tester.ensureVisible(find.text('Guardar tarea'));
+    await tester.ensureVisible(find.text('Guardar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Guardar tarea'));
+    await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Escribe un título para la tarea.'), findsOneWidget);
@@ -153,9 +175,9 @@ void main() {
     await tester.tap(find.byKey(const Key('priority-high')));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Guardar tarea'));
+    await tester.ensureVisible(find.text('Guardar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Guardar tarea'));
+    await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Nueva tarea'), findsNothing);
@@ -164,6 +186,24 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Preparar la exposición'), 200);
     expect(find.text('Preparar la exposición'), findsOneWidget);
+  });
+
+  testWidgets('El formulario exige al menos tres caracteres en el título', (
+    WidgetTester tester,
+  ) async {
+    await _abrirFormulario(tester);
+
+    await tester.enterText(find.byKey(const Key('task-title-field')), 'Ok');
+    await tester.tap(find.byKey(const Key('priority-high')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Usa al menos 3 caracteres.'), findsOneWidget);
+    expect(find.text('Nueva tarea'), findsOneWidget);
   });
 
   testWidgets('La fecha límite es opcional y se puede quitar', (

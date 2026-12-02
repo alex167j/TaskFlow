@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../data/task.dart';
+import '../domain/task.dart';
 import 'tasks_view_model.dart';
 
 /// Formulario para crear o editar una tarea.
@@ -153,8 +153,12 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 border: OutlineInputBorder(),
               ),
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
+                final title = value?.trim() ?? '';
+                if (title.isEmpty) {
                   return 'Escribe un título para la tarea.';
+                }
+                if (title.length < 3) {
+                  return 'Usa al menos 3 caracteres.';
                 }
                 return null;
               },
@@ -295,7 +299,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                     ? 'Guardando…'
                     : _isEditing
                     ? 'Guardar cambios'
-                    : 'Guardar tarea',
+                    : 'Guardar',
               ),
             ),
           ],

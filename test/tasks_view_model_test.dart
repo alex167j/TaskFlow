@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/core/task_failure.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
@@ -95,6 +95,8 @@ void main() {
     expect(viewModel.isLoading, isFalse);
     expect(viewModel.tasks, hasLength(1));
     expect(viewModel.tasks.first.title, 'Preparar la exposición');
+    expect(viewModel.findTask(1)?.title, 'Preparar la exposición');
+    expect(viewModel.findTask(null), isNull);
     expect(viewModel.errorMessage, isNull);
   });
 
@@ -106,6 +108,7 @@ void main() {
     await viewModel.loadTasks();
 
     expect(viewModel.status, TaskListStatus.empty);
+    expect(viewModel.isEmpty, isTrue);
     expect(viewModel.tasks, isEmpty);
     expect(viewModel.hasError, isFalse);
   });

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 
 void main() {
   test('fromJson interpreta la respuesta de JSONPlaceholder', () {
@@ -109,5 +109,30 @@ void main() {
 
     expect(json.containsKey('dueDate'), isTrue);
     expect(json['dueDate'], isNull);
+  });
+
+  test('copyWith cambia título y estado sin mutar el original', () {
+    const task = Task(
+      id: 3,
+      title: 'Título original',
+      description: 'Descripción',
+      priority: TaskPriority.medium,
+      status: TaskStatus.pending,
+      userId: 1,
+    );
+
+    final updated = task.copyWith(
+      title: 'Título actualizado',
+      isCompleted: true,
+    );
+
+    expect(updated.title, 'Título actualizado');
+    expect(updated.status, TaskStatus.completed);
+    expect(updated.isCompleted, isTrue);
+    expect(task.title, 'Título original');
+    expect(task.isCompleted, isFalse);
+
+    final cleared = task.copyWith(clearDueDate: true);
+    expect(cleared.dueDate, isNull);
   });
 }

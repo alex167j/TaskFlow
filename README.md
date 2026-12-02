@@ -83,7 +83,7 @@ un servicio REST.
 ## 5. Modelo principal: `Task`
 
 Representa una tarea del dominio (no un elemento de interfaz). Implementado en
-`lib/features/tasks/data/task.dart`.
+`lib/features/tasks/domain/task.dart`.
 
 | Campo | Tipo Dart | Tipo JSON | Descripción |
 |---|---|---|---|
@@ -170,7 +170,7 @@ para actualizar y botón flotante para crear) y **error** (mensaje y botón
 │  Fecha límite (opcional)    │
 │  [ 📅 Sin fecha ]           │
 │                             │
-│      [ Guardar tarea ]      │
+│      [ Guardar ]            │
 └─────────────────────────────┘
 ```
 
@@ -184,14 +184,16 @@ configuran en `lib/features/tasks/data/api_config.dart`.
 
 | Operación | Método | Endpoint de práctica | Cuerpo enviado | Respuesta |
 |---|---|---|---|---|
-| Listar | `GET` | `/list/{ns}` y luego `/{ns}/tasks/{id}` | — | `200` con `entries` y con cada tarea |
+| Listar | `GET` | `/list/{ns}` | — | `200` con `entries` |
+| Detalle | `GET` | `/{ns}/tasks/{id}` | — | `200` con la tarea |
 | Crear | `POST` | `/{ns}/tasks/{id}` | Tarea completa (`toJson()`) | `200` con `{"success": true}` |
 | Actualizar | `PATCH` | `/{ns}/tasks/{id}` | Tarea completa (`toJson()`) | `200` con `{"success": true}` |
 | Eliminar | `DELETE` | `/{ns}/tasks/{id}` | — | `200` con `{"success": true}` |
 
-`{ns}` es el espacio de nombres definido en `api_config.dart`. El identificador
-lo calcula la app a partir del mayor id del listado, porque este servicio de
-práctica no genera ids propios.
+`{ns}` es el espacio de nombres definido en `api_config.dart`. El listado usa
+`/list/{ns}` para conocer las rutas y luego consulta cada tarea con el endpoint
+de detalle `/{ns}/tasks/{id}`. El identificador lo calcula la app a partir del
+mayor id del listado, porque este servicio de práctica no genera ids propios.
 
 ### 7.1 API de práctica escribible (semanas 4 y 5)
 
@@ -233,14 +235,17 @@ API Service (HTTP, JSON, encabezados)
   comunica el resultado con `SnackBar`.
 - **ViewModel**: expone un único `TaskListStatus` (`initial`, `loading`,
   `success`, `empty`, `error`), la lista y el mensaje de error. Las acciones
-  `createTask`, `updateTask` y `deleteTask` llaman al Repository y devuelven
-  `null` si funcionó o un `TaskFailure` tipado si falló, sin modificar la
-  lista. Se escucha con `provider` + `ChangeNotifier` (Semana 3, sesión 6).
-- **Repository**: decide cómo obtener, transformar o escribir los datos y
-  entrega modelos `Task`; no conoce estados de interfaz.
+  `createTask`, `updateTask`, `deleteTask` y `toggleCompleted` llaman al
+  Repository y devuelven `null` si funcionó o un `TaskFailure` tipado si falló,
+  sin modificar la lista. Se escucha con `provider` + `ChangeNotifier`
+  (Semana 3, sesión 6).
+- **Repository**: decide cómo obtener, transformar o escribir los datos,
+  entrega modelos `Task` y traduce los errores de dio a `TaskFailure`; no
+  conoce estados de interfaz.
 - **API Service**: concentra URL base, métodos, encabezados, timeouts y
   conversión de respuestas (Semana 4). En la sesión 10 añade `POST`, `PATCH` y
-  `DELETE`; en la 11 traduce los errores de dio a `TaskFailure`.
+  `DELETE`; en la 11 deja que `DioException` llegue al Repository, que la
+  convierte en un fallo comprensible.
 
 ### 8.1 Estados del listado (sesión 8)
 
@@ -264,7 +269,7 @@ hacer HTTP:
 
 | Campo | Obligatorio | Validación |
 |---|---|---|
-| Título | Sí | No vacío; se recorta el texto |
+| Título | Sí | No vacío; al menos 3 caracteres; se recorta el texto |
 | Descripción | No | Se guarda «Sin descripción» si está vacía |
 | Prioridad | Sí | Debe elegirse Alta, Media o Baja |
 | Estado | Solo al editar | Pendiente o Completada; al crear inicia pendiente |
@@ -282,6 +287,7 @@ con «Tarea creada.» o «Tarea actualizada.» y se vuelve a la pantalla anterio
 |---|---|---|---|
 | Crear desde `/new` | `POST` con `toJson()` | Se agrega la tarea devuelta | «Tarea creada.» |
 | Editar desde el detalle | `PATCH` con `toJson()` | Se reemplaza la tarea por id | «Tarea actualizada.» |
+| Marcar completada/pendiente | `PATCH` con `toJson()` | Se actualiza el estado por id | «Tarea actualizada.» |
 | Eliminar desde el detalle | `DELETE` tras diálogo | Se quita la tarea por id | «Tarea eliminada.» |
 
 Antes de eliminar se pide confirmación con el título de la tarea; **Cancelar**
@@ -292,9 +298,10 @@ que ya muestra los datos actualizados.
 
 ### 8.4 Errores y resiliencia (sesión 11)
 
-`TaskApiService` convierte cada `DioException` en un `TaskFailure` tipado
-(definido en `lib/core/task_failure.dart`). La vista recibe un mensaje en
-español y, en el listado, un icono distinto según el tipo de fallo:
+`RemoteTaskRepository` captura cada `DioException` y la convierte en un
+`TaskFailure` tipado (definido en `lib/core/task_failure.dart`); el
+`TaskApiService` solo conoce HTTP. La vista recibe un mensaje en español y, en
+el listado, un icono distinto según el tipo de fallo:
 
 | Tipo | Causa | Mensaje para la persona | Acción |
 |---|---|---|---|
@@ -325,32 +332,35 @@ Medidas aplicadas:
 lib/
 ├── main.dart                          # Punto de entrada
 ├── app/
-│   └── app.dart                       # TaskFlowApp, providers y router
+│   └── taskflow_app.dart              # TaskFlowApp, providers y router
 ├── core/
-│   ├── task_failure.dart              # Errores tipados de red y API
-│   └── theme/app_theme.dart           # Recursos visuales comunes
+│   ├── app_theme.dart                 # Recursos visuales comunes
+│   └── task_failure.dart              # Errores tipados de red y API
 └── features/
     └── tasks/
+        ├── domain/
+        │   └── task.dart              # Modelo + fromJson() y toJson()
         ├── data/
         │   ├── api_config.dart        # URL base y espacio de nombres
-        │   ├── task.dart              # Modelo + fromJson() y toJson()
         │   ├── task_api_service.dart  # dio: GET, POST, PATCH y DELETE
-        │   └── task_repository.dart   # Contrato + repositorios API/local
+        │   ├── task_repository.dart   # Contrato del repositorio
+        │   ├── local_task_repository.dart  # Implementación en memoria
+        │   └── remote_task_repository.dart # Implementación con la API
         └── presentation/
-            ├── tasks_screen.dart      # Listado
-            ├── task_form_screen.dart  # Formulario de creación y edición
-            ├── task_detail_screen.dart# Detalle + editar/eliminar
-            ├── tasks_view_model.dart  # Estado y acciones del CRUD
+            ├── task_list_screen.dart      # Listado y sus estados
+            ├── task_form_screen.dart      # Formulario de creación y edición
+            ├── task_detail_screen.dart    # Detalle + editar/eliminar
+            ├── tasks_view_model.dart      # Estado y acciones del CRUD
             └── widgets/
-                └── task_card.dart     # Tarjeta reutilizable
+                └── task_card.dart         # Tarjeta reutilizable
 
 test/
 ├── widget_test.dart                   # Flujos de listado, formulario y CRUD
 ├── tasks_view_model_test.dart         # Estados, reintento y escrituras
 ├── task_model_test.dart               # JSON de ida y vuelta y fecha
 ├── task_failure_test.dart             # Clasificación de errores de red/API
-├── task_repository_test.dart          # CRUD del repositorio local
-└── task_api_service_test.dart         # Verbos, rutas y traducción de errores
+├── task_repository_test.dart          # CRUD local y traducción de errores
+└── task_api_service_test.dart         # Verbos, rutas y cuerpos HTTP
 
 tool/
 ├── seed_tasks.dart                    # Siembra la API de práctica
@@ -364,13 +374,29 @@ tool/
 | 1 | 1–2 | ✅ Bienvenida con estado y paleta propia |
 | 2 | 3–4 | ✅ Listado estático con `TaskCard` y navegación `go_router` |
 | 3 | 5 | ✅ Especificación, modelo con usuario y README |
-| 3 | 6 | ✅ MVVM con `provider`: ViewModel, Repository y estructura por funcionalidades |
+| 3 | 6 | ✅ MVVM con `provider`: ViewModel, Repository y estructura por funcionalidades; marcar completada actualiza lista y detalle |
 | 4 | 7 | ✅ `TaskApiService` con `dio`, `fromJson()` y tareas remotas |
 | 4 | 8 | ✅ Estados de carga, éxito, vacío y error + `Reintentar` y actualización manual |
 | 5 | 9 | ✅ Formulario «Nueva tarea» con validaciones, prioridad y fecha opcional |
 | 5 | 10 | ✅ CRUD remoto: `POST`, `PATCH` y `DELETE`, edición, confirmación y `SnackBar` |
 | 6 | 11 | ✅ Errores diferenciados, timeouts, envíos únicos y `Reintentar` |
 | 6–8 | 12–16 | ⏳ Pruebas, persistencia, búsqueda, documentación y APK |
+
+### 10.1 Cumplimiento de los codelabs (sesiones 1–11)
+
+| Sesión | Evidencia en el proyecto |
+|---|---|
+| 1 | Bienvenida con nombre, mensaje motivacional (hoy visible bajo el saludo), contador y paleta propia. |
+| 2 | `StatefulWidget`, `setState()`, botones para agregar/completar y botón deshabilitado al llegar a cero. |
+| 3 | Cinco tareas de ejemplo, `ListView.builder` y `TaskCard` con título, descripción, prioridad, estado y acción. |
+| 4 | Rutas `/` y `/task/:id` con `go_router`; al volver, el listado se conserva. |
+| 5 | README con problema, usuario, cinco historias, modelo, tres bocetos y endpoints de listar, detalle, crear, actualizar y eliminar. |
+| 6 | Carpetas `app`, `core` y `features/tasks`; `domain`, `data`, `presentation`; Provider y acción para marcar completada. |
+| 7 | `TaskApiService` con dio, `Task.fromJson()` y listado remoto. |
+| 8 | Estados de carga, éxito, vacío y error; `Reintentar` y actualización manual. |
+| 9 | `Form`, validación de título (mínimo 3), prioridad, fecha opcional y botón **Guardar**. |
+| 10 | `POST`, `PATCH` y `DELETE`; confirmación antes de eliminar y `SnackBar` tras cada acción. |
+| 11 | `TaskFailure` en `lib/core`, timeouts, distinción red/servidor/validación, envíos únicos y reintentos. |
 
 ## 11. Cómo ejecutar
 
