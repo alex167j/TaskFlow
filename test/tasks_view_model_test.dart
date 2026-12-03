@@ -6,6 +6,8 @@ import 'package:taskflow/core/task_failure.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
 
+import 'fake_task_repository.dart';
+
 /// Repository de prueba: entrega las respuestas en el orden indicado,
 /// de modo que una misma prueba puede simular fallo y reintento.
 class _FakeTaskRepository implements TaskRepository {
@@ -100,10 +102,8 @@ void main() {
     expect(viewModel.errorMessage, isNull);
   });
 
-  test('una respuesta sin datos produce el estado vacío', () async {
-    final viewModel = TasksViewModel(
-      _FakeTaskRepository([() async => const []]),
-    );
+  test('lista vacía después de cargar cero tareas', () async {
+    final viewModel = TasksViewModel(FakeTaskRepository());
 
     await viewModel.loadTasks();
 
@@ -111,6 +111,19 @@ void main() {
     expect(viewModel.isEmpty, isTrue);
     expect(viewModel.tasks, isEmpty);
     expect(viewModel.hasError, isFalse);
+    expect(viewModel.errorMessage, isNull);
+  });
+
+  test('un fallo de carga produce error con mensaje', () async {
+    final repository = FakeTaskRepository()..failOnLoad = true;
+    final viewModel = TasksViewModel(repository);
+
+    await viewModel.loadTasks();
+
+    expect(viewModel.status, TaskListStatus.error);
+    expect(viewModel.hasError, isTrue);
+    expect(viewModel.errorKind, TaskFailureKind.network);
+    expect(viewModel.errorMessage, contains('No hay conexión'));
   });
 
   test(

@@ -212,7 +212,7 @@ class _EmptyState extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Aún no tienes tareas registradas.',
+                        'Todavía no hay tareas para mostrar.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),

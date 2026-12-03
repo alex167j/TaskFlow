@@ -326,6 +326,19 @@ Medidas aplicadas:
   vacía**, no como error. Si una tarea desaparece entre el listado y su
   lectura, se omite para no romper el resto de la lista.
 
+### 8.5 Pruebas sin red (sesión 12)
+
+| Prueba | Archivo | Riesgo que cubre |
+|---|---|---|
+| Conversión de JSON | `test/task_model_test.dart` | Campos ausentes y `completed` remoto |
+| Estado del ViewModel | `test/tasks_view_model_test.dart` | Lista vacía y fallo de carga |
+| Validación del formulario | `test/task_widgets_test.dart` | Guardar no acepta un título vacío |
+| Lista vacía | `test/task_widgets_test.dart` | Estado vacío sin consultar la API |
+
+`test/fake_task_repository.dart` implementa el mismo contrato que
+`TaskRepository` y permite provocar éxito, vacío o error de forma
+determinista. Ninguna prueba usa dio ni internet.
+
 ## 9. Estructura actual del proyecto
 
 ```text
@@ -356,6 +369,8 @@ lib/
 
 test/
 ├── widget_test.dart                   # Flujos de listado, formulario y CRUD
+├── fake_task_repository.dart          # Fake en memoria sin red
+├── task_widgets_test.dart             # Validación y estado vacío
 ├── tasks_view_model_test.dart         # Estados, reintento y escrituras
 ├── task_model_test.dart               # JSON de ida y vuelta y fecha
 ├── task_failure_test.dart             # Clasificación de errores de red/API
@@ -380,9 +395,10 @@ tool/
 | 5 | 9 | ✅ Formulario «Nueva tarea» con validaciones, prioridad y fecha opcional |
 | 5 | 10 | ✅ CRUD remoto: `POST`, `PATCH` y `DELETE`, edición, confirmación y `SnackBar` |
 | 6 | 11 | ✅ Errores diferenciados, timeouts, envíos únicos y `Reintentar` |
-| 6–8 | 12–16 | ⏳ Pruebas, persistencia, búsqueda, documentación y APK |
+| 6 | 12 | ✅ Pruebas de modelo, ViewModel y widgets con fake, sin red |
+| 7–8 | 13–16 | ⏳ Persistencia, búsqueda, documentación y APK |
 
-### 10.1 Cumplimiento de los codelabs (sesiones 1–11)
+### 10.1 Cumplimiento de los codelabs (sesiones 1–12)
 
 | Sesión | Evidencia en el proyecto |
 |---|---|
@@ -397,6 +413,7 @@ tool/
 | 9 | `Form`, validación de título (mínimo 3), prioridad, fecha opcional y botón **Guardar**. |
 | 10 | `POST`, `PATCH` y `DELETE`; confirmación antes de eliminar y `SnackBar` tras cada acción. |
 | 11 | `TaskFailure` en `lib/core`, timeouts, distinción red/servidor/validación, envíos únicos y reintentos. |
+| 12 | `FakeTaskRepository`, pruebas de JSON, estado vacío y fallo del ViewModel, validación del formulario y lista vacía sin internet. |
 
 ## 11. Cómo ejecutar
 

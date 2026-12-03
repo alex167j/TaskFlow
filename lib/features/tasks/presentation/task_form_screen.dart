@@ -155,7 +155,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               validator: (value) {
                 final title = value?.trim() ?? '';
                 if (title.isEmpty) {
-                  return 'Escribe un título para la tarea.';
+                  return 'Escribe un título.';
                 }
                 if (title.length < 3) {
                   return 'Usa al menos 3 caracteres.';

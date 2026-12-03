@@ -128,7 +128,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Aún no tienes tareas registradas.'), findsOneWidget);
+    expect(find.text('Todavía no hay tareas para mostrar.'), findsOneWidget);
     expect(find.text('Actualizar'), findsOneWidget);
     expect(find.byType(TaskCard), findsNothing);
     expect(find.text('Tienes 0 tareas pendientes.'), findsOneWidget);
@@ -164,7 +164,7 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Escribe un título para la tarea.'), findsOneWidget);
+    expect(find.text('Escribe un título.'), findsOneWidget);
     expect(find.text('Selecciona una prioridad.'), findsOneWidget);
     expect(find.text('Nueva tarea'), findsOneWidget); // sigue en el formulario
 
