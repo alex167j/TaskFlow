@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_theme.dart';
+import '../core/settings_screen.dart';
+import '../core/user_preferences.dart';
 import '../features/tasks/data/remote_task_repository.dart';
 import '../features/tasks/data/task_api_service.dart';
 import '../features/tasks/data/task_repository.dart';
@@ -17,6 +20,7 @@ import '../features/tasks/presentation/tasks_view_model.dart';
 ///   /new             → formulario para registrar una tarea
 ///   /task/:id/edit   → formulario para editar una tarea por id
 ///   /task/:id        → detalle de una tarea, identificada por id
+///   /settings        → preferencias locales (nombre visible)
 /// Cada instancia de la app crea su propio router para no compartir
 /// estado de navegación entre ejecuciones (importante en pruebas).
 GoRouter crearRouterDeApp() {
@@ -44,6 +48,12 @@ GoRouter crearRouterDeApp() {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? -1;
           return TaskDetailScreen(taskId: id);
         },
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => SettingsScreen(
+          preferences: UserPreferences(SharedPreferencesAsync()),
+        ),
       ),
     ],
   );

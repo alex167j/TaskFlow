@@ -28,6 +28,11 @@ class TaskListScreen extends StatelessWidget {
             onPressed: viewModel.isLoading ? null : viewModel.loadTasks,
             icon: const Icon(Icons.refresh),
           ),
+          IconButton(
+            tooltip: 'Configuración',
+            onPressed: () => context.push('/settings'),
+            icon: const Icon(Icons.settings),
+          ),
         ],
       ),
       body: Column(
