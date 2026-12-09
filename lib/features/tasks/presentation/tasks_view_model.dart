@@ -37,11 +37,26 @@ class TasksViewModel extends ChangeNotifier {
   TaskFailureKind? _errorKind;
   String? _errorMessage;
 
+  /// Texto de búsqueda y filtro de estado (sesión 14). Solo cambian qué
+  /// tareas se muestran; la lista original permanece intacta.
+  String query = '';
+  bool onlyPending = false;
+
   TaskListStatus get status => _status;
 
   bool get isLoading => _status == TaskListStatus.loading;
 
   List<Task> get tasks => List.unmodifiable(_tasks);
+
+  /// Lista derivada: aplica la búsqueda por título (sin distinguir
+  /// mayúsculas) y el filtro de pendientes sobre [tasks].
+  List<Task> get visibleTasks => tasks.where((task) {
+    final matchesText = task.title.toLowerCase().contains(
+      query.trim().toLowerCase(),
+    );
+    final matchesState = !onlyPending || !task.isCompleted;
+    return matchesText && matchesState;
+  }).toList();
 
   TaskFailureKind? get errorKind => _errorKind;
 
@@ -131,6 +146,25 @@ class TasksViewModel extends ChangeNotifier {
 
   /// Búsqueda por id opcional, compatible con la ruta `/task/:id`.
   Task? findTask(int? id) => id == null ? null : taskById(id);
+
+  /// Aplica el texto de búsqueda y avisa a la vista sin consultar la API.
+  void setQuery(String value) {
+    query = value;
+    notifyListeners();
+  }
+
+  /// Activa o desactiva el filtro «Solo pendientes».
+  void setOnlyPending(bool value) {
+    onlyPending = value;
+    notifyListeners();
+  }
+
+  /// Recupera la lista completa ya cargada.
+  void clearFilters() {
+    query = '';
+    onlyPending = false;
+    notifyListeners();
+  }
 
   /// Carga las tareas desde el Repository y publica cada transición:
   /// carga → éxito, vacío o error. También es la acción de **Reintentar**

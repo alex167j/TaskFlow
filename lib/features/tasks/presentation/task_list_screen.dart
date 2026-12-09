@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/task_failure.dart';
+import 'task_search_controls.dart';
 import 'tasks_view_model.dart';
 import 'widgets/task_card.dart';
 
@@ -102,21 +103,35 @@ class TaskListView extends StatelessWidget {
         onRetry: viewModel.loadTasks,
       ),
       TaskListStatus.empty => _EmptyState(onRefresh: viewModel.loadTasks),
-      TaskListStatus.success => RefreshIndicator(
-        onRefresh: viewModel.loadTasks,
-        child: ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          itemCount: viewModel.tasks.length,
-          itemBuilder: (context, index) {
-            final task = viewModel.tasks[index];
-            return TaskCard(
-              task: task,
-              // Solo comunica la intención: abrir tarea <id>.
-              onTap: () => context.push('/task/${task.id}'),
-            );
-          },
-        ),
+      TaskListStatus.success => Column(
+        children: [
+          const TaskSearchControls(),
+          if (viewModel.visibleTasks.isEmpty)
+            const Expanded(
+              child: Center(
+                child: Text('No hay resultados para estos filtros.'),
+              ),
+            )
+          else
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: viewModel.loadTasks,
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  itemCount: viewModel.visibleTasks.length,
+                  itemBuilder: (context, index) {
+                    final task = viewModel.visibleTasks[index];
+                    return TaskCard(
+                      task: task,
+                      // Solo comunica la intención: abrir tarea <id>.
+                      onTap: () => context.push('/task/${task.id}'),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
       ),
     };
   }

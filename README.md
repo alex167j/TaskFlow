@@ -352,6 +352,23 @@ exige autenticación y la app no guarda contraseñas, tokens ni credenciales. El
 nombre sobrevive al cierre completo de la aplicación; Hot Reload no sirve para
 comprobar la persistencia.
 
+### 8.7 Búsqueda y filtros (sesión 14)
+
+`TasksViewModel` conserva `tasks` como lista original y calcula
+`visibleTasks` combinando dos criterios:
+
+| Control | Efecto |
+|---|---|
+| «Buscar por título» | Coincidencia sin distinguir mayúsculas; ignora espacios sobrantes |
+| «Solo pendientes» | Oculta las tareas completadas |
+| «Limpiar filtros» | Borra el texto y desactiva el filtro |
+
+Los controles viven en `TaskSearchControls` (`StatefulWidget` con su propio
+`TextEditingController`) para que el cursor no pierda el foco. Un filtro solo
+cambia lo que se muestra: no elimina datos del Repository ni sobrescribe la
+lista cargada. Si no hay coincidencias se muestra «No hay resultados para
+estos filtros.», distinto del estado vacío de la API.
+
 ## 9. Estructura actual del proyecto
 
 ```text
@@ -376,6 +393,7 @@ lib/
         │   └── remote_task_repository.dart # Implementación con la API
         └── presentation/
             ├── task_list_screen.dart      # Listado y sus estados
+            ├── task_search_controls.dart  # Búsqueda y filtro de estado
             ├── task_form_screen.dart      # Formulario de creación y edición
             ├── task_detail_screen.dart    # Detalle + editar/eliminar
             ├── tasks_view_model.dart      # Estado y acciones del CRUD
@@ -385,6 +403,7 @@ lib/
 test/
 ├── widget_test.dart                   # Flujos de listado, formulario y CRUD
 ├── fake_task_repository.dart          # Fake en memoria sin red
+├── task_search_test.dart              # Búsqueda, filtro y limpiar
 ├── task_widgets_test.dart             # Validación y estado vacío
 ├── settings_screen_test.dart          # Lectura y guardado del nombre
 ├── user_preferences_test.dart         # Preferencia user_name en memoria
@@ -414,9 +433,10 @@ tool/
 | 6 | 11 | ✅ Errores diferenciados, timeouts, envíos únicos y `Reintentar` |
 | 6 | 12 | ✅ Pruebas de modelo, ViewModel y widgets con fake, sin red |
 | 7 | 13 | ✅ Preferencia local `user_name` con `shared_preferences` y pantalla de configuración |
-| 7–8 | 14–16 | ⏳ Búsqueda, documentación y APK |
+| 7 | 14 | ✅ Búsqueda por título, filtro «Solo pendientes», sin resultados y limpiar |
+| 8 | 15–16 | ⏳ Documentación y APK |
 
-### 10.1 Cumplimiento de los codelabs (sesiones 1–13)
+### 10.1 Cumplimiento de los codelabs (sesiones 1–14)
 
 | Sesión | Evidencia en el proyecto |
 |---|---|
@@ -433,6 +453,7 @@ tool/
 | 11 | `TaskFailure` en `lib/core`, timeouts, distinción red/servidor/validación, envíos únicos y reintentos. |
 | 12 | `FakeTaskRepository`, pruebas de JSON, estado vacío y fallo del ViewModel, validación del formulario y lista vacía sin internet. |
 | 13 | `UserPreferences` con `SharedPreferencesAsync`, clave `user_name`, pantalla `/settings` y botón **Configuración**; preferencia local, no autenticación. |
+| 14 | Búsqueda sin distinguir mayúsculas, filtro «Solo pendientes», mensaje sin resultados y «Limpiar filtros»; la lista original no se modifica. |
 
 ## 11. Cómo ejecutar
 

@@ -184,7 +184,11 @@ void main() {
     expect(find.text('Tienes 4 tareas pendientes.'), findsOneWidget);
     expect(find.text('Tarea creada.'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Preparar la exposición'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Preparar la exposición'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Preparar la exposición'), findsOneWidget);
   });
 

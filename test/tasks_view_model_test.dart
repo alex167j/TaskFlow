@@ -185,6 +185,34 @@ void main() {
     expect(repository.calls, 1);
   });
 
+  test('filtra por título y estado sin alterar la lista original', () async {
+    final completed = _task.copyWith(
+      title: 'Comprar materiales',
+      isCompleted: true,
+    );
+    final viewModel = TasksViewModel(FakeTaskRepository([_task, completed]));
+    await viewModel.loadTasks();
+
+    expect(viewModel.tasks, hasLength(2));
+    expect(viewModel.visibleTasks, hasLength(2));
+
+    viewModel.setQuery('EXPOSICIÓN');
+    expect(viewModel.visibleTasks.map((task) => task.id), [1]);
+
+    viewModel.setOnlyPending(true);
+    expect(viewModel.visibleTasks, hasLength(1));
+    expect(viewModel.visibleTasks.single.isCompleted, isFalse);
+
+    viewModel.setQuery('comprar');
+    expect(viewModel.visibleTasks, isEmpty);
+
+    viewModel.clearFilters();
+    expect(viewModel.query, isEmpty);
+    expect(viewModel.onlyPending, isFalse);
+    expect(viewModel.visibleTasks, hasLength(2));
+    expect(viewModel.tasks, hasLength(2));
+  });
+
   test('crea una tarea a través del Repository', () async {
     final repository = _CrudTaskRepository();
     final viewModel = TasksViewModel(repository);
