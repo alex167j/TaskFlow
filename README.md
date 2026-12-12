@@ -5,9 +5,12 @@ Aplicación Android de gestión de tareas desarrollada con Flutter en el curso
 crear, editar y eliminar tareas usando una API REST, con arquitectura
 **MVVM + Repository**.
 
-Esta es la documentación de entrega de la **Semana 8, sesión 15**: cualquier
+Esta es la documentación de entrega de la **Semana 8, sesión 16**: cualquier
 persona debe poder instalar, ejecutar y comprender TaskFlow leyendo este
 repositorio.
+
+La presentación escrita de la entrega final, con las cuatro capturas y el APK,
+está en [`docs/entrega-final.md`](docs/entrega-final.md).
 
 ---
 
@@ -240,6 +243,22 @@ dart run tool/seed_tasks.dart
 Este comando borra las entradas `tasks/*` del espacio de nombres de práctica y
 vuelve a crear las seis tareas iniciales. No es necesario para ejecutar la app.
 
+### Instalar el APK de entrega
+
+El APK release está en `docs/apk/taskflow-1.0.0.apk`. Con un dispositivo o
+emulador Android conectado:
+
+```bash
+flutter devices
+flutter install --release
+```
+
+También se puede instalar el archivo entregado directamente:
+
+```bash
+adb install -r docs/apk/taskflow-1.0.0.apk
+```
+
 ## Arquitectura
 
 TaskFlow sigue el flujo **View → ViewModel → Repository → TaskApiService → API**:
@@ -332,7 +351,14 @@ mock/
 └── tasks.json                         # Datos iniciales de ejemplo
 
 docs/
-└── capturas/                          # Capturas reales de la app
+├── entrega-final.md                   # Presentación escrita de la entrega
+├── apk/
+│   └── taskflow-1.0.0.apk             # APK release instalable
+└── capturas/
+    ├── 01-lista.png                   # Listado con búsqueda y filtros
+    ├── 02-detalle.png                 # Detalle de una tarea
+    ├── 03-formulario.png              # Formulario de creación
+    └── 04-error.png                   # Error recuperable
 ```
 
 ### Por dónde empezar
@@ -618,26 +644,26 @@ Ninguna prueba usa la red real: los repositorios se sustituyen por
 
 ## Capturas
 
-Capturas tomadas de la aplicación real el **10 de diciembre de 2026**, con las
-seis tareas de `mock/tasks.json` cargadas desde la API de práctica. La captura
-de error se tomó apuntando la app a una URL inalcanzable para mostrar el estado
-recuperable.
+Capturas tomadas de la aplicación real el **12 de diciembre de 2026**, desde el
+APK release instalado en un emulador Pixel 6 con Android 15, con las seis tareas
+de `mock/tasks.json` cargadas desde la API de práctica. La captura de error se
+tomó activando el modo avión para mostrar el estado recuperable.
 
 ### Lista
 
-![Listado de tareas con búsqueda y filtros](docs/capturas/lista.png)
+![Listado de tareas con búsqueda y filtros](docs/capturas/01-lista.png)
 
 ### Detalle
 
-![Detalle de una tarea con prioridad, estado y acciones](docs/capturas/detalle.png)
+![Detalle de una tarea con prioridad, estado y acciones](docs/capturas/02-detalle.png)
 
 ### Formulario
 
-![Formulario para crear una tarea](docs/capturas/formulario.png)
+![Formulario para crear una tarea](docs/capturas/03-formulario.png)
 
 ### Manejo de errores
 
-![Estado de error con mensaje y botón Reintentar](docs/capturas/error.png)
+![Estado de error con mensaje y botón Reintentar](docs/capturas/04-error.png)
 
 ## Revisión por pares
 
@@ -676,9 +702,9 @@ El repositorio no incluye archivos `local.properties`, credenciales ni tokens.
 | 7 | 13 | ✅ Preferencia local `user_name` con `shared_preferences` y pantalla de configuración |
 | 7 | 14 | ✅ Búsqueda por título, filtro «Solo pendientes», sin resultados y limpiar |
 | 8 | 15 | ✅ Documentación de entrega, capturas, requisitos, arquitectura, API y limitaciones |
-| 8 | 16 | ⏳ APK |
+| 8 | 16 | ✅ APK release, instalación comprobada y presentación escrita |
 
-### Cumplimiento de los codelabs (sesiones 1–15)
+### Cumplimiento de los codelabs (sesiones 1–16)
 
 | Sesión | Evidencia en el proyecto |
 |---|---|
@@ -697,6 +723,7 @@ El repositorio no incluye archivos `local.properties`, credenciales ni tokens.
 | 13 | `UserPreferences` con `SharedPreferencesAsync`, clave `user_name`, pantalla `/settings` y botón **Configuración**; preferencia local, no autenticación. |
 | 14 | Búsqueda sin distinguir mayúsculas, filtro «Solo pendientes», mensaje sin resultados y «Limpiar filtros»; la lista original no se modifica. |
 | 15 | README reorganizado con requisitos, instalación, arquitectura, estructura, API y limitaciones reales, pruebas, lista de verificación y capturas de lista, detalle, formulario y error. |
+| 16 | `flutter build apk --release`, APK en `docs/apk/`, instalación en emulador, presentación `docs/entrega-final.md`, cuatro capturas y más de 16 commits remotos. |
 
 ## Cómo verificar el avance
 
@@ -708,8 +735,9 @@ git diff --check
 git status
 ```
 
-La evidencia de la entrega es este README, las capturas de `docs/capturas/` y
-la salida de las comprobaciones anteriores.
+La evidencia de la entrega es este README, la presentación
+`docs/entrega-final.md`, el APK de `docs/apk/`, las capturas de
+`docs/capturas/` y la salida de las comprobaciones anteriores.
 
 ---
 
