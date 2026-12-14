@@ -24,18 +24,18 @@ void main() {
 
     expect(find.text('Estudiante'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '  Alex GC  ');
+    await tester.enterText(find.byType(TextField), '  Ana  ');
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Nombre guardado'), findsOneWidget);
-    expect(await preferences.readName(), 'Alex GC');
+    expect(await preferences.readName(), 'Ana');
   });
 
   testWidgets('al reabrir la pantalla conserva el nombre guardado', (
     tester,
   ) async {
-    await UserPreferences(SharedPreferencesAsync()).saveName('Alex GC');
+    await UserPreferences(SharedPreferencesAsync()).saveName('Ana');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -46,7 +46,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Alex GC'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
   });
 
   testWidgets('el botón Configuración abre la pantalla desde el listado', (

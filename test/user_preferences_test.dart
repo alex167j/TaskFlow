@@ -26,10 +26,10 @@ void main() {
   });
 
   test('una nueva instancia lee el valor persistido', () async {
-    await UserPreferences(SharedPreferencesAsync()).saveName('Alex GC');
+    await UserPreferences(SharedPreferencesAsync()).saveName('Ana');
 
     final reopened = UserPreferences(SharedPreferencesAsync());
 
-    expect(await reopened.readName(), 'Alex GC');
+    expect(await reopened.readName(), 'Ana');
   });
 }

@@ -10,7 +10,9 @@ persona debe poder instalar, ejecutar y comprender TaskFlow leyendo este
 repositorio.
 
 La presentación escrita de la entrega final, con las cuatro capturas y el APK,
-está en [`docs/entrega-final.md`](docs/entrega-final.md).
+está en [`docs/entrega-final.md`](docs/entrega-final.md). También se incluye
+[`docs/entrega-final.pdf`](docs/entrega-final.pdf) para subir el documento a la
+plataforma del curso.
 
 ---
 
@@ -132,7 +134,7 @@ Ejemplo de respuesta JSON:
 ┌─────────────────────────────┐
 │  TaskFlow            [≡]    │  AppBar
 ├─────────────────────────────┤
-│  ¡Hola, Alex GC!            │
+│  ¡Hola, Estudiante!         │
 │  Organiza tu día...         │
 │  Tienes 3 tareas pendientes │
 │                             │
@@ -352,6 +354,7 @@ mock/
 
 docs/
 ├── entrega-final.md                   # Presentación escrita de la entrega
+├── entrega-final.pdf                  # Versión para la plataforma del curso
 ├── apk/
 │   └── taskflow-1.0.0.apk             # APK release instalable
 └── capturas/
@@ -644,10 +647,10 @@ Ninguna prueba usa la red real: los repositorios se sustituyen por
 
 ## Capturas
 
-Capturas tomadas de la aplicación real el **12 de diciembre de 2026**, desde el
-APK release instalado en un emulador Pixel 6 con Android 15, con las seis tareas
-de `mock/tasks.json` cargadas desde la API de práctica. La captura de error se
-tomó activando el modo avión para mostrar el estado recuperable.
+Capturas tomadas de la aplicación real el **14 de diciembre de 2026**, desde el
+APK release instalado en un teléfono Motorola Z2352N con Android 13, con las
+seis tareas de `mock/tasks.json` cargadas desde la API de práctica. La captura
+de error se tomó activando el modo avión para mostrar el estado recuperable.
 
 ### Lista
 

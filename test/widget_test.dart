@@ -15,7 +15,7 @@ void main() {
     await tester.pumpAndSettle(); // espera la carga del ViewModel
 
     expect(find.text('TaskFlow'), findsOneWidget);
-    expect(find.text('¡Hola, Alex GC!'), findsOneWidget);
+    expect(find.text('¡Hola, Estudiante!'), findsOneWidget);
     expect(find.textContaining('tareas pendientes'), findsOneWidget);
     expect(find.text('Entregar informe del taller'), findsOneWidget);
     expect(find.byType(TaskCard), findsWidgets);

@@ -7,7 +7,7 @@ import 'task_search_controls.dart';
 import 'tasks_view_model.dart';
 import 'widgets/task_card.dart';
 
-const studentName = 'Alex GC';
+const studentName = 'Estudiante';
 const motivationalMessage = 'Organiza tu día, una tarea a la vez.';
 
 /// Listado principal. Solo presenta el estado que publica el
